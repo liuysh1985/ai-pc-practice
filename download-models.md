@@ -36,6 +36,8 @@ alias hfd=$HOME/LLM_Practice/scripts/hfd.sh
 | Qwen3.8-Flash-Next (GGUF) | `unsloth/Qwen3.8-Flash-Next-GGUF` | `models/qwen38-flash-next/` |
 | Muse Glimmer 30B | `meta-models/Muse-Glimmer-30B-GGUF` | `models/muse-glimmer-30b/` |
 | Qwen3.6-35B-A3B (MTP) | `unsloth/Qwen3.6-35B-A3B-MTP-GGUF` | `models/qwen36-35b-a3b/` |
+| Inkling 2 Mini | `unsloth/Inkling-2-Mini-GGUF` | `models/inkling-2-mini/` |
+| Hy4-Flash-Strata | `strata-engine/Hy4-Flash-Strata` | `models/strata-engine/Hy4-Flash-Strata/` |
 
 ## Download Commands
 

@@ -9,7 +9,7 @@ name: two-models
 
 services:
   gufo-qwen38-27b:
-    image: ghcr.io/gufo-org/toolboxes/gufo-runtime:0.34.0
+    image: ghcr.io/gufo-org/toolboxes/gufo-runtime:0.37.0
     container_name: gufo-qwen38-27b
     user: "1000:1000"
     devices:

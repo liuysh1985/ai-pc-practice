@@ -94,4 +94,22 @@ hfd unsloth/Qwen3.6-35B-A3B-MTP-GGUF \
   --include "mmproj-BF16.gguf" \
   --local-dir $HOME/LLM_Practice/models/qwen36-35b-a3b \
   --tool aria2c -x 10
+
+# Inkling-2-Mini
+hfd unsloth/Inkling-2-Mini-GGUF \
+  --exclude "MainLine_Support/*" \
+  --exclude "Old_Support/*" \
+  --include "Inkling-2-Mini-UD-Q4_K_XL.gguf" \
+  --include "dspark-Inkling-2-Mini-Q8_0.gguf" \
+  --include "mmproj-BF16.gguf" \
+  --local-dir $HOME/LLM_Practice/models/inkling-2-mini \
+  --tool aria2c -x 10
+
+# Hy4-Flash-Strata
+hfd strata-engine/Hy4-Flash-Strata \
+  --local-dir $HOME/LLM_Practice/models/strata-engine/Hy4-Flash-Strata \
+  --include "Hy4-Flash-Engram-Q8.strata" \
+  --include "Hy4-Flash-SQ-96.strata" \
+  --include "Hy4-Flash-Vision.strata" \
+  --tool aria2c -x 10
 ```

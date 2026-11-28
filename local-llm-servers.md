@@ -71,7 +71,7 @@ docker run --name "halogen-qwen38-fn" -d --rm -p 8731:8731 \
 | | |
 |---|---|
 | **Repo** | https://github.com/gufo-org/gufo |
-| **Image** | `ghcr.io/gufo-org/toolboxes/gufo-runtime:0.34.0` |
+| **Image** | `ghcr.io/gufo-org/toolboxes/gufo-runtime:0.37.0` |
 | **Docs** | https://github.com/gufo-org/gufo/tree/main/docs |
 | **Port** | 8080 |
 
@@ -86,7 +86,7 @@ docker run --name "gufo-qwen38-27b" -d --rm \
   --ulimit memlock=-1 \
   -p 8080:8080 \
   -v $HOME/LLM_Practice/models:/models:ro \
-  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.34.0 \
+  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.37.0 \
   gufo serve --host 0.0.0.0 --port 8080 llm \
   --model /models/qwen38-27b/Qwen3.8-27B-UD-Q4_K_XL.gguf \
   --speculative dflash2 \
@@ -104,11 +104,31 @@ docker run --name "gufo-qwen38-fn" -d --rm \
   --ulimit memlock=-1 \
   -p 8080:8080 \
   -v $HOME/LLM_Practice/models:/models:ro \
-  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.34.0 \
+  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.37.0 \
   gufo serve --host 0.0.0.0 --port 8080 llm \
   --model /models/qwen38-flash-next/UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf \
   --speculative mtp \
   --mtp-model /models/qwen38-flash-next/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf \
+  --context 131072 \
+  --cache-ram-bytes 2147483648
+```
+
+### Inkling 2 Mini
+
+```bash
+docker run --name "inkling-2-mini" -d --rm \
+  -u 1000:1000 \
+  --device /dev/kfd \
+  --device /dev/dri \
+  --group-add 44 --group-add 990 \
+  --ulimit memlock=-1 \
+  -p 8080:8080 \
+  -v $HOME/LLM_Practice/models/inkling-2-mini:/models:ro \
+  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.37.0 \
+  gufo serve --host 0.0.0.0 --port 8080 llm \
+  --model /models/Inkling-2-Mini-UD-Q4_K_XL.gguf \
+  --speculative dspark \
+  --dspark-model /models/dspark-Inkling-2-Mini-Q8_0.gguf \
   --context 131072 \
   --cache-ram-bytes 2147483648
 ```

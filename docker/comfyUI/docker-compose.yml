@@ -1,0 +1,82 @@
+services:
+  comfyui-rocm:
+    image: comfyui:v0.46.3-rocm10.2
+    container_name: comfyui-rocm
+    runtime: runc
+
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+
+    ports:
+      - "8188:8188"
+
+    command:
+      - python3
+      - main.py
+      - --listen
+      - 0.0.0.0
+      - --port
+      - "8188"
+      - --highvram
+      - --bf16-unet
+      - --bf16-vae
+      - --disable-pinned-memory
+      - --disable-async-offload
+      - --use-split-cross-attention
+
+    group_add:
+      - 990
+      - 44
+
+    ipc: host
+    shm_size: '32gb'
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      stack: 67108864
+
+    # equal to mem_limit => no swap, same as --memory-swap=112g
+    mem_limit: 112g
+    memswap_limit: 112g
+
+    security_opt:
+      - seccomp=unconfined
+
+    volumes:
+      - $HOME/LLM_Practice/comfyUI/models:/workspace/ComfyUI/models
+      - $HOME/LLM_Practice/comfyUI/output:/workspace/ComfyUI/output
+      - $HOME/LLM_Practice/comfyUI/input:/workspace/ComfyUI/input
+      - $HOME/LLM_Practice/comfyUI/user:/workspace/ComfyUI/user
+      - comfyui_custom_nodes:/workspace/ComfyUI/custom_nodes
+      - comfyui_python_pkgs:/usr/local/lib/python3.14/dist-packages
+
+    env_file:
+      "$HOME/LLM_Practice/comfyUI/.env"
+    environment:
+      - HIP_VISIBLE_DEVICES=0
+      - HSA_ENABLE_SDMA=0
+      - PYTORCH_HIP_ALLOC_CONF=expandable_segments:True
+      - TORCH_SHOW_CPP_STACKTRACES=1
+      # --- Uncomment ONLY if troubleshooting crashes/freezes ---
+      # - GPU_MAX_HW_QUEUES=1
+      # - TORCH_CUDNN_ENABLED=0
+      # - HIP_LAUNCH_BLOCKING=1
+      
+
+    restart: unless-stopped
+volumes:
+  comfyui_custom_nodes:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: $HOME/LLM_Practice/comfyUI/custom_nodes
+
+  comfyui_python_pkgs:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: $HOME/LLM_Practice/comfyUI/python_pkgs

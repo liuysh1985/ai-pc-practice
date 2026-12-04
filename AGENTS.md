@@ -18,6 +18,7 @@ All servers in `local-llm-servers.md`.
 | llama.cpp | 8080 | `ghcr.io/ggml-org/llama.cpp:server-vulkan` |
 | Halogen Flash | 8731 | `ghcr.io/peonist-ai/halogen-flash-server:0.19.1` |
 | Gufo | 8080 | `ghcr.io/gufo-org/toolboxes/gufo-runtime:0.37.0` |
+| Strata Engine | 8080 | `ghcr.io/niko1221/strata:0.2.22-rocm-gfx1151` |
 
 Group IDs on the host: `video: 44`, `render: 990` (may vary per machine).
 
@@ -29,10 +30,10 @@ Group IDs on the host: `video: 44`, `render: 990` (may vary per machine).
 | Qwen3.8-27B (UD) | `models/qwen38-27b/` | dflash2 |
 | Qwen3.8-27B (DFlash2) | `models/qwen38-27b-dflash2/` | — |
 | Qwen3.8-Flash-Next (GGUF) | `models/qwen38-flash-next/` | MTP |
-| Muse Glimmer 30B | `models/muse-glimmer-30b/` | dflash |
 | Qwen3.6-35B-A3B | `models/qwen36-35b-a3b/` | MTP |
 | Inkling 2 Mini | `models/inkling-2-mini/` | dspark |
 | Hy4-Flash-Strata | `models/strata-engine/Hy4-Flash-Strata/` | — |
+| Qwen4-35B-A3B | `models/qwen4-35b-a3b/` | MTP |
 
 ## OpenCode providers (opencode.jsonc)
 

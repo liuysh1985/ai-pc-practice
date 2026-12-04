@@ -34,10 +34,10 @@ alias hfd=$HOME/LLM_Practice/scripts/hfd.sh
 | Qwen3.8-27B (UD) | `unsloth/Qwen3.8-27B-GGUF` | `models/qwen38-27b/` |
 | Qwen3.8-27B (DFlash2) | `z-lab/Qwen3.8-27B-DFlash2-GGUF` | `models/qwen38-27b-dflash2/` |
 | Qwen3.8-Flash-Next (GGUF) | `unsloth/Qwen3.8-Flash-Next-GGUF` | `models/qwen38-flash-next/` |
-| Muse Glimmer 30B | `meta-models/Muse-Glimmer-30B-GGUF` | `models/muse-glimmer-30b/` |
 | Qwen3.6-35B-A3B (MTP) | `unsloth/Qwen3.6-35B-A3B-MTP-GGUF` | `models/qwen36-35b-a3b/` |
 | Inkling 2 Mini | `unsloth/Inkling-2-Mini-GGUF` | `models/inkling-2-mini/` |
 | Hy4-Flash-Strata | `strata-engine/Hy4-Flash-Strata` | `models/strata-engine/Hy4-Flash-Strata/` |
+| Qwen4-35B-A3B | `unsloth/Qwen4-35B-A3B-GGUF` | `models/qwen4-35b-a3b/` |
 
 ## Download Commands
 
@@ -82,14 +82,6 @@ hfd unsloth/Qwen3.8-Flash-Next-GGUF \
   --local-dir $HOME/LLM_Practice/models/qwen38-flash-next \
   --tool aria2c -x 10
 
-# Muse Glimmer 30B
-hfd meta-models/Muse-Glimmer-30B-GGUF \
-  --include "Muse-Glimmer-30B-KQuant-17GB-Q4_K_M.gguf" \
-  --include "dflash-Muse-Glimmer-30B-Q4_K_M.gguf" \
-  --include "mmproj-Muse-Glimmer-30B-Q4_K_M.gguf" \
-  --local-dir $HOME/LLM_Practice/models/muse-glimmer-30b \
-  --tool aria2c -x 10
-
 # Qwen3.6-35B-A3B (MTP)
 hfd unsloth/Qwen3.6-35B-A3B-MTP-GGUF \
   --include "Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf" \
@@ -113,5 +105,14 @@ hfd strata-engine/Hy4-Flash-Strata \
   --include "Hy4-Flash-Engram-Q8.strata" \
   --include "Hy4-Flash-SQ-96.strata" \
   --include "Hy4-Flash-Vision.strata" \
+  --tool aria2c -x 10
+
+# Qwen4-35B-A3B
+hfd unsloth/Qwen4-35B-A3B-GGUF \
+  --local-dir $HOME/LLM_Practice/models/qwen4-35b-a3b \
+  --include "MTP/*" \
+  --include "UD-Q4_K_XL/*" \
+  --include "engram/Qwen4-35B-A3B-engram-IQ4_NL.gguf_file" \
+  --include "mmproj-BF16.gguf" \
   --tool aria2c -x 10
 ```

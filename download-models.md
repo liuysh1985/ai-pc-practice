@@ -112,7 +112,7 @@ hfd unsloth/Qwen4-35B-A3B-GGUF \
   --local-dir $HOME/LLM_Practice/models/qwen4-35b-a3b \
   --include "MTP/*" \
   --include "UD-Q4_K_XL/*" \
-  --include "engram/Qwen4-35B-A3B-engram-IQ4_NL.gguf_file" \
+  --include "Q8_0/*" \
   --include "mmproj-BF16.gguf" \
   --tool aria2c -x 10
 ```

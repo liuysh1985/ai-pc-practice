@@ -1,7 +1,8 @@
-# Run ONE gufo-served model at a time on :58080 (host has 128 GB RAM).
+# Run ONE gufo-served model at a time on :8080 (host has 128 GB RAM).
 #
-# Two services behind compose profiles; both publish host port 58080, so they
-# must never run simultaneously. Use the wrapper, which stops any gufo-*
+# Two services behind compose profiles; both publish host port 8080, so they
+# must never run simultaneously. opencode clients reach the server via a
+# host DNAT rule :58080 -> :8080. Use the wrapper, which stops any gufo-*
 # container first and picks the profile:
 #   ./start-gufo.sh           -> Qwen4-35B-A3B Q8_0   (default)
 #   ./start-gufo.sh qwen4 q4  -> Qwen4-35B-A3B Q4_K_XL
@@ -10,8 +11,8 @@
 # Qwen4 quantization is switched via env var (the wrapper exports it):
 #   QWEN4_QUANT=Q8_0|UD-Q4_K_XL
 #
-# KV cache: qwen38-fn is capped at 8 GiB (--cache-ram-bytes 8589934592);
-# qwen4 has no cap — gufo sizes it automatically from available memory.
+# KV cache: no --cache-ram-bytes on either service — gufo sizes it
+# automatically from the host's available memory.
 #
 # VIDEO_GID / RENDER_GID are resolved from the host by the wrapper (group IDs
 # vary per machine) and are REQUIRED here — always start via ./start-gufo.sh.
@@ -34,18 +35,17 @@ x-gufo-common: &gufo-common
 services:
   gufo-qwen38-fn:
     <<: *gufo-common
-    image: ghcr.io/gufo-org/toolboxes/gufo-runtime:0.37.0
+    image: ghcr.io/gufo-org/toolboxes/gufo-runtime:0.40.0
     container_name: gufo-qwen38-fn
     profiles: ["qwen38-fn"]
     ports:
-      - "58080:8080"
+      - "8080:8080"
     command: >
       gufo serve --host 0.0.0.0 --port 8080 llm
       --model /models/qwen38-flash-next/UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf
       --speculative mtp
       --mtp-model /models/qwen38-flash-next/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf
-      --context 262144 -j 2
-      --cache-ram-bytes 8589934592
+      --context 131072 -j 2
 
   gufo-qwen4:
     <<: *gufo-common
@@ -53,7 +53,7 @@ services:
     container_name: gufo-qwen4
     profiles: ["qwen4"]
     ports:
-      - "58080:8080"
+      - "8080:8080"
     command: >
       gufo serve --host 0.0.0.0 --port 8080 llm
       --model /models/qwen4-35b-a3b/${QWEN4_QUANT:-Q8_0}/Qwen4-35B-A3B-${QWEN4_QUANT:-Q8_0}-00001-of-00002.gguf

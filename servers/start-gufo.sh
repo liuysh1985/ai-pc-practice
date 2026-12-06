@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
-# Start ONE gufo-served model on :58080 (the host has 128 GB RAM, so models
-# run one at a time — this is also the port the 'gufo' provider in
-# opencode.jsonc points at).
+# Start ONE gufo-served model on :8080 (the host has 128 GB RAM, so models
+# run one at a time). opencode clients keep using :58080, which is DNAT'd
+# to :8080 on this host.
 #
 # Starting a model first stops any container named gufo-* (including
 # start-two.sh's gufo-qwen38-27b and older manual docker-run containers).
 # Containers that are NOT named gufo-* are never touched; if one of them
-# holds :58080 the script exits with an error instead.
+# holds :8080 the script exits with an error instead.
 #
 # The video/render group IDs are resolved from the host (getent) and passed
 # to compose as VIDEO_GID/RENDER_GID — they vary per machine.
 #
 # Before starting, MemAvailable from /proc/meminfo is checked against a rough
 # per-model minimum (weights + draft + overhead + a usable cache floor); the
-# script aborts if free memory is too low. The qwen38-fn KV cache is capped
-# at 8 GiB; qwen4's cache is auto-sized by gufo from available memory.
+# script aborts if free memory is too low. KV cache is auto-sized by gufo
+# from available memory (no --cache-ram-bytes).
 # Override the minimum with NEED_GIB=<gib>, or skip with SKIP_MEM_CHECK=1.
 #
 # Usage:
@@ -30,7 +30,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 COMPOSE_FILE="docker-compose-gufo.yml"
-PORT=58080
+PORT=8080   # host port gufo publishes; opencode clients hit :58080 (DNAT -> :8080)
 
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -200,7 +200,7 @@ if [[ $rc -eq 0 ]]; then
   echo
   echo "Model up:"
   echo "  http://$(hostname -I 2>/dev/null | awk '{print $1}' || echo localhost):$PORT"
-  echo "  opencode model: $opencode_model"
+  echo "  opencode model: $opencode_model (client URL uses DNAT :58080 -> :$PORT)"
 fi
 
 exit $rc

@@ -17,7 +17,7 @@ All servers in `local-llm-servers.md`.
 |--------|------|-------|
 | llama.cpp | 8080 | `ghcr.io/ggml-org/llama.cpp:server-vulkan` |
 | Halogen Flash | 8731 | `ghcr.io/peonist-ai/halogen-flash-server:0.19.1` |
-| Gufo | 8080 | `ghcr.io/gufo-org/toolboxes/gufo-runtime:0.37.0` |
+| Gufo | 8080 | `ghcr.io/gufo-org/toolboxes/gufo-runtime:0.40.0` |
 | Strata Engine | 8080 | `ghcr.io/niko1221/strata:0.2.22-rocm-gfx1151` |
 
 Group IDs on the host: `video: 44`, `render: 990` (may vary per machine).
@@ -39,7 +39,7 @@ Group IDs on the host: `video: 44`, `render: 990` (may vary per machine).
 
 - `llama` → `192.168.34.66:58081` (default model: Qwen3.6-35B-A3B)
 - `halogen` → `192.168.34.66:58731` (Qwen3.8 Flash Next)
-- `gufo` → `192.168.34.66:58080` (Qwen3.8 27B / Flash Next, reasoning models)
+- `gufo` → `192.168.34.66:58080` (DNAT → host :8080; Qwen3.8 27B / Flash Next / Qwen4-35B-A3B, reasoning models)
 
 ## Common gotchas
 
@@ -47,4 +47,4 @@ Group IDs on the host: `video: 44`, `render: 990` (may vary per machine).
 - **Desktop disabled by default** (`multi-user.target`). Start with `sudo systemctl start gdm3`.
 - **Docker needs device access:** `--device /dev/kfd --device /dev/dri --group-add 44 --group-add 990 --ulimit memlock=-1`.
 - **Model download from China:** use `hfd` (hf-mirror.com) alias, not `hf` directly.
-- **Docker Compose:** `servers/docker-compose.yml` + `servers/start-two.sh` run Qwen3.8-27B (gufo, :58080) and Qwen3.6-35B-A3B (llama.cpp, :58081) together. `servers/docker-compose-gufo.yml` + `servers/start-gufo.sh` run ONE gufo model on :58080 at a time (default: Qwen4-35B-A3B Q8_0; `qwen4 q4` / `qwen38-fn` for others) — resolves video/render GIDs dynamically, checks free memory before start, stops any `gufo-*` container first. Single servers still run via `docker run`.
+- **Docker Compose:** `servers/docker-compose.yml` + `servers/start-two.sh` run Qwen3.8-27B (gufo, :58080) and Qwen3.6-35B-A3B (llama.cpp, :58081) together. `servers/docker-compose-gufo.yml` + `servers/start-gufo.sh` run ONE gufo model on host :8080 at a time (clients use :58080, DNAT'd to :8080; default: Qwen4-35B-A3B Q8_0; `qwen4 q4` / `qwen38-fn` for others) — resolves video/render GIDs dynamically, checks free memory before start, stops any `gufo-*` container first. Single servers still run via `docker run`.

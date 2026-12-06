@@ -99,7 +99,7 @@ docker run --name "halogen-qwen38-fn" -d --rm -p 8731:8731 \
 | | |
 |---|---|
 | **Repo** | https://github.com/gufo-org/gufo |
-| **Image** | `ghcr.io/gufo-org/toolboxes/gufo-runtime:0.37.0` |
+| **Image** | `ghcr.io/gufo-org/toolboxes/gufo-runtime:0.40.0` |
 | **Docs** | https://github.com/gufo-org/gufo/tree/main/docs |
 | **Port** | 8080 |
 
@@ -132,13 +132,12 @@ docker run --name "gufo-qwen38-fn" -d --rm \
   --ulimit memlock=-1 \
   -p 8080:8080 \
   -v $HOME/LLM_Practice/models:/models:ro \
-  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.37.0 \
+  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.40.0 \
   gufo serve --host 0.0.0.0 --port 8080 llm \
   --model /models/qwen38-flash-next/UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf \
   --speculative mtp \
   --mtp-model /models/qwen38-flash-next/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf \
-  --context 262144 -j 2 \
-  --cache-ram-bytes 8589934592
+  --context 131072 -j 2
 ```
 
 ### Qwen4-35B-A3B (with MTP speculative decoding)
@@ -255,19 +254,21 @@ cd servers
 
 > ⚠️ The `llama` provider in `opencode.jsonc` must point at **58081** (not 58080) while both run, or it will hit Gufo's Qwen3.8-27B.
 
+> ⚠️ This setup publishes the 27B on host **:58080**, which conflicts with the DNAT rule (`:58080 → :8080`) used by the [quick-start setup](#quick-start-one-gufo-model-at-a-time) — incoming traffic to 58080 gets redirected to 8080 instead. Remove/pause the DNAT rule while running the two-model setup.
+
 Combined footprint is roughly 45–55 GB unified memory (Q4 weights + drafts + q8_0 KV cache) — fits the GTT setup (~110 GB `ttm.pages_limit`).
 
 ---
 
 ## Quick start: one Gufo model at a time
 
-`servers/docker-compose-gufo.yml` + `servers/start-gufo.sh` start a single Gufo-served model on **:58080** — the port the `gufo` provider in `opencode.jsonc` points at, so no config changes are needed. The host has 128 GB RAM, so models run one at a time; starting one automatically stops any container named `gufo-*` (this also covers `start-two.sh`'s `gufo-qwen38-27b` and older manual `docker run` containers).
+`servers/docker-compose-gufo.yml` + `servers/start-gufo.sh` start a single Gufo-served model on host port **:8080**. The `gufo` provider in `opencode.jsonc` keeps pointing at **:58080**, which a host DNAT rule forwards to :8080 — no client config changes needed. The host has 128 GB RAM, so models run one at a time; starting one automatically stops any container named `gufo-*` (this also covers `start-two.sh`'s `gufo-qwen38-27b` and older manual `docker run` containers).
 
 | Command | Model | Image | Min free memory |
 |---------|-------|-------|-----------------|
 | `./start-gufo.sh` | Qwen4-35B-A3B **Q8_0** (default) | gufo-runtime:0.40.0 | ~64 GiB |
 | `./start-gufo.sh qwen4 q4` | Qwen4-35B-A3B Q4_K_XL | gufo-runtime:0.40.0 | ~48 GiB |
-| `./start-gufo.sh qwen38-fn` | Qwen3.8-Flash-Next | gufo-runtime:0.37.0 | ~88 GiB |
+| `./start-gufo.sh qwen38-fn` | Qwen3.8-Flash-Next | gufo-runtime:0.40.0 | ~88 GiB |
 
 ```bash
 cd servers
@@ -278,11 +279,11 @@ cd servers
 ```
 
 Notes:
-- Only containers named `gufo-*` are stopped automatically; if another container holds :58080 the script exits with an error instead of killing it.
+- Only containers named `gufo-*` are stopped automatically; if another container holds :8080 the script exits with an error instead of killing it.
 - The `video`/`render` group IDs are resolved dynamically (`getent group`) and passed to compose, so it also works on hosts where the GIDs differ from 44/990.
-- KV cache: `qwen38-fn` is capped at 8 GiB (`--cache-ram-bytes 8589934592`); qwen4 has no cap — gufo sizes it automatically from available memory. Before starting, `MemAvailable` from `/proc/meminfo` is checked against the minimum above; the script aborts when free memory is too low. Override with `NEED_GIB=<gib>`, skip with `SKIP_MEM_CHECK=1`.
-- **qwen38-fn is heavy:** Qwen3.8-Flash-Next (UD-Q4_K_XL + MTP, 256K context × 2 sessions, KV cache capped at 8 GiB) has an **88 GiB hard floor** — the ngram table loads on demand and can push usage higher later. On this 128 GB host that leaves little room for other workloads; the script aborts when `MemAvailable` is below 88 GiB.
-- opencode model IDs served on :58080 (already registered in `opencode.jsonc`): `gufo/Qwen4-35B-A3B`, `gufo/qwen3.8-flash-next`.
+- No `--cache-ram-bytes` on any service: gufo sizes the KV cache automatically from the host's available memory. Before starting, `MemAvailable` from `/proc/meminfo` is checked against the minimum above; the script aborts when free memory is too low. Override with `NEED_GIB=<gib>`, skip with `SKIP_MEM_CHECK=1`.
+- **qwen38-fn is heavy:** Qwen3.8-Flash-Next (UD-Q4_K_XL + MTP, 128K context × 2 sessions, KV cache auto-sized) has an **88 GiB hard floor** — the ngram table loads on demand and can push usage higher later. On this 128 GB host that leaves little room for other workloads; the script aborts when `MemAvailable` is below 88 GiB.
+- opencode model IDs served on :8080, reached by clients via DNAT :58080 (already registered in `opencode.jsonc`): `gufo/Qwen4-35B-A3B`, `gufo/qwen3.8-flash-next`.
 
 ---
 

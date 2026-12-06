@@ -46,5 +46,7 @@ Group IDs on the host: `video: 44`, `render: 990` (may vary per machine).
 - **VRAM/GTT setup** is non-trivial: 8GB UMA in BIOS + `ttm.pages_limit=28835840` kernel param. See `system-setup.md`.
 - **Desktop disabled by default** (`multi-user.target`). Start with `sudo systemctl start gdm3`.
 - **Docker needs device access:** `--device /dev/kfd --device /dev/dri --group-add 44 --group-add 990 --ulimit memlock=-1`.
+- **Memory monitoring:** use host `free`/`/proc/meminfo` — GTT/TTM (GPU) allocations don't show in `docker stats` (process RSS). `rocm-smi --showmeminfo vram` for the GPU-side view.
+- **Gufo memory grows during use:** context memory is reserved at startup but committed lazily; qwen38-fn settles at ~16 GiB free after conversations (model ≈ 100 GiB of the 120 GiB the OS sees — the 8 GiB UMA carve-out is not in MemTotal) — expected, not a leak (see `local-llm-servers.md`).
 - **Model download from China:** use `hfd` (hf-mirror.com) alias, not `hf` directly.
 - **Docker Compose:** `servers/docker-compose.yml` + `servers/start-two.sh` run Qwen3.8-27B (gufo, :58080) and Qwen3.6-35B-A3B (llama.cpp, :58081) together. `servers/docker-compose-gufo.yml` + `servers/start-gufo.sh` run ONE gufo model on host :8080 at a time (clients use :58080, DNAT'd to :8080; default: Qwen4-35B-A3B Q8_0; `qwen4 q4` / `qwen38-fn` for others) — resolves video/render GIDs dynamically, checks free memory before start, stops any `gufo-*` container first. Single servers still run via `docker run`.

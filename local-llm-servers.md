@@ -264,7 +264,7 @@ Combined footprint is roughly 45–55 GB unified memory (Q4 weights + drafts + q
 
 `servers/docker-compose-gufo.yml` + `servers/start-gufo.sh` start a single Gufo-served model on host port **:8080**. The `gufo` provider in `opencode.jsonc` keeps pointing at **:58080**, which a host DNAT rule forwards to :8080 — no client config changes needed. The host has 128 GB RAM, so models run one at a time; starting one automatically stops any container named `gufo-*` (this also covers `start-two.sh`'s `gufo-qwen38-27b` and older manual `docker run` containers).
 
-| Command | Model | Image | Min free memory |
+| Command | Model | Image | Min free memory (at startup) |
 |---------|-------|-------|-----------------|
 | `./start-gufo.sh` | Qwen4-35B-A3B **Q8_0** (default) | gufo-runtime:0.40.0 | ~64 GiB |
 | `./start-gufo.sh qwen4 q4` | Qwen4-35B-A3B Q4_K_XL | gufo-runtime:0.40.0 | ~48 GiB |
@@ -281,8 +281,9 @@ cd servers
 Notes:
 - Only containers named `gufo-*` are stopped automatically; if another container holds :8080 the script exits with an error instead of killing it.
 - The `video`/`render` group IDs are resolved dynamically (`getent group`) and passed to compose, so it also works on hosts where the GIDs differ from 44/990.
-- No `--cache-ram-bytes` on any service: gufo sizes the KV cache automatically from the host's available memory. Before starting, `MemAvailable` from `/proc/meminfo` is checked against the minimum above; the script aborts when free memory is too low. Override with `NEED_GIB=<gib>`, skip with `SKIP_MEM_CHECK=1`.
-- **qwen38-fn is heavy:** Qwen3.8-Flash-Next (UD-Q4_K_XL + MTP, 128K context × 2 sessions, KV cache auto-sized) has an **88 GiB hard floor** — the ngram table loads on demand and can push usage higher later. On this 128 GB host that leaves little room for other workloads; the script aborts when `MemAvailable` is below 88 GiB.
+- No `--cache-ram-bytes` on any service: gufo sizes the KV cache automatically from the host's available memory (by default it takes half of what is free at model load, up to 32 GiB — on a tight host it settles much lower; the startup log reports the budget). Before starting, `MemAvailable` from `/proc/meminfo` is checked against the minimum above; the script aborts when free memory is too low. Override with `NEED_GIB=<gib>`, skip with `SKIP_MEM_CHECK=1`.
+- **Monitor memory with the host's `free`/`/proc/meminfo`, not `docker stats`** — on Strix Halo the model weights and KV live in GTT/TTM buffers allocated by the kernel amdgpu driver, so they don't count in a container's process RSS and `docker stats` undercounts badly. To measure the model's real footprint, read GTT usage (`rocm-smi --showmeminfo vram` or `/sys/class/drm/card*/device/mem_info_gtt_used`): **qwen4 Q8_0 settles at ~50 GiB GTT right after startup** (≈ 37 GiB weights + KV/state buffers). Note the OS sees ~120 GiB, not 128: the 8 GiB BIOS UMA VRAM carve-out is not in MemTotal. The model's own footprint ≈ used memory minus normal OS overhead.
+- **qwen38-fn is heavy — and grows after use:** Qwen3.8-Flash-Next (UD-Q4_K_XL + MTP, 128K context × 2 sessions) has an **88 GiB startup floor**. MTP reserves ~27.5 KiB per token of context capacity at startup but only commits pages as conversations touch them, and the lookup/ngram structures build up during use — measured steady state after a conversation is **~16 GiB available** out of the ~120 GiB the OS sees (model footprint ≈ 100 GiB once OS overhead is subtracted). That is expected behavior, not a leak. The script aborts when `MemAvailable` is below 88 GiB; if you need headroom for other workloads on this host, lower `--context` or pin `--cache-ram-bytes` explicitly in the compose file.
 - opencode model IDs served on :8080, reached by clients via DNAT :58080 (already registered in `opencode.jsonc`): `gufo/Qwen4-35B-A3B`, `gufo/qwen3.8-flash-next`.
 
 ---

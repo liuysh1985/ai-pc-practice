@@ -1,11 +1,12 @@
 # Run ONE gufo-served model at a time on :8080 (host has 128 GB RAM).
 #
-# Two services behind compose profiles; both publish host port 8080, so they
+# Four services behind compose profiles; all publish host port 8080, so they
 # must never run simultaneously. opencode clients reach the server via a
 # host DNAT rule :58080 -> :8080. Use the wrapper, which stops any gufo-*
 # container first and picks the profile:
 #   ./start-gufo.sh           -> Qwen4-35B-A3B Q8_0   (default)
 #   ./start-gufo.sh qwen4 q4  -> Qwen4-35B-A3B Q4_K_XL
+#   ./start-gufo.sh qwen38-27b  -> Qwen3.8-27B (UD-Q4_K_XL + dflash2)
 #   ./start-gufo.sh qwen38-fn -> Qwen3.8-Flash-Next
 #   ./start-gufo.sh deepseek-v41  -> DeepSeek v4.1 Flash 1017 (UD-IQ2_XXS + dspark)
 #
@@ -35,6 +36,20 @@ x-gufo-common: &gufo-common
     - ${HOME}/LLM_Practice/models:/models:ro
 
 services:
+  gufo-qwen38-27b:
+    <<: *gufo-common
+    image: ghcr.io/gufo-org/toolboxes/gufo-runtime:0.41.0
+    container_name: gufo-qwen38-27b
+    profiles: ["qwen38-27b"]
+    ports:
+      - "8080:8080"
+    command: >
+      gufo serve --host 0.0.0.0 --port 8080 llm
+      --model /models/qwen38-27b/Qwen3.8-27B-UD-Q4_K_XL.gguf
+      --speculative dflash2
+      --dflash-model /models/qwen38-27b-dflash2/Qwen3.8-27B-DFlash2-Q4_K_M.gguf
+      --context 131072 -j 2
+
   gufo-qwen38-fn:
     <<: *gufo-common
     image: ghcr.io/gufo-org/toolboxes/gufo-runtime:0.41.0
@@ -79,5 +94,5 @@ services:
       --dspark-model /models/deepseek-v41-flash-1017/DeepSeek-V4.1-Flash-1017-DSpark-draft-Q2K-Q4K.gguf
       --context 131072 -j 1
       --mmproj /models/deepseek-v41-flash-1017/mmproj-BF16.gguf
-      --expert-cache-bytes 64424509440
+      --expert-cache-bytes 75161927680
       --cache-ram-bytes 12884901888

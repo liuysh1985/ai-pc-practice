@@ -1,6 +1,12 @@
 # AGENTS.md
 
-**Repo:** Local LLM practice & reference on AMD Strix Halo 395 mini PC. Docs-only — no code, no build, no tests.
+**Repo:** Local LLM practice & reference for the AMD Strix Halo 395 mini PC (`192.168.34.66`, 128 GB unified memory, gfx1151). Mostly markdown, plus the helpers that actually run the models — `servers/docker-compose-gufo.yml` + `servers/start-gufo.sh`, and the ComfyUI image build in `docker/comfyUI/`.
+
+**Rules for changes:**
+
+- Nothing here runs on the machine editing it. Commands and paths target the host (Ubuntu, `$HOME/LLM_Practice/`), so validate locally with `bash -n servers/start-gufo.sh` and `VIDEO_GID=44 RENDER_GID=990 docker compose -f servers/docker-compose-gufo.yml --profile <model> config` (the GIDs are required by the compose file; any numeric value parses), and treat real verification as happening on the mini PC.
+- Keep commands copy-pasteable exactly as written, including `\` line continuations, and mark anything the reader must substitute as `<placeholder>`.
+- Never invent values. GiB memory floors, ports, group IDs, image tags and model file paths are measured here — reuse them verbatim, or state plainly that a figure is unverified.
 
 ## Key facts
 
@@ -36,18 +42,13 @@ Group IDs on the host: `video: 44`, `render: 990` (may vary per machine).
 | Hy4-Flash-Strata | `models/strata-engine/Hy4-Flash-Strata/` | — |
 | Qwen4-35B-A3B | `models/qwen4-35b-a3b/` | MTP |
 
-## OpenCode providers (opencode.jsonc)
-
-- `llama` → `192.168.34.66:58081` (default model: Qwen3.6-35B-A3B)
-- `halogen` → `192.168.34.66:58731` (Qwen3.8 Flash Next)
-- `gufo` → `192.168.34.66:58080` (DNAT → host :8080; Qwen3.8 27B / Flash Next / Qwen4-35B-A3B, reasoning models)
-
 ## Common gotchas
 
+- **`local-llm-servers.md` is a run log, not duplication:** every model there records the manual `docker run` used while testing it. Do not delete those blocks once a model is promoted — compose is the live config, the doc is the record. Promoted models are the ones with a profile in `servers/docker-compose-gufo.yml`; the rest (e.g. Inkling 2 Mini) are manual-only. When a promoted model's flags change, update the compose service and its doc block in the same commit.
 - **VRAM/GTT setup** is non-trivial: 8GB UMA in BIOS + `ttm.pages_limit=28835840` kernel param. See `system-setup.md`.
 - **Desktop disabled by default** (`multi-user.target`). Start with `sudo systemctl start gdm3`.
 - **Docker needs device access:** `--device /dev/kfd --device /dev/dri --group-add 44 --group-add 990 --ulimit memlock=-1`.
 - **Memory monitoring:** use host `free`/`/proc/meminfo` — GTT/TTM (GPU) allocations don't show in `docker stats` (process RSS). `rocm-smi --showmeminfo vram` for the GPU-side view.
 - **Gufo memory grows during use:** context memory is reserved at startup but committed lazily; qwen38-fn settles at ~16 GiB free after conversations (model ≈ 100 GiB of the 120 GiB the OS sees — the 8 GiB UMA carve-out is not in MemTotal) — expected, not a leak (see `local-llm-servers.md`).
 - **Model download from China:** use `hfd` (hf-mirror.com) alias, not `hf` directly.
-- **Docker Compose:** `servers/docker-compose.yml` + `servers/start-two.sh` run Qwen3.8-27B (gufo, :58080) and Qwen3.6-35B-A3B (llama.cpp, :58081) together. `servers/docker-compose-gufo.yml` + `servers/start-gufo.sh` run ONE gufo model on host :8080 at a time (clients use :58080, DNAT'd to :8080; default: Qwen4-35B-A3B Q8_0; `qwen4 q4` / `qwen38-fn` / `deepseek-v41` for others) — resolves video/render GIDs dynamically, checks free memory before start, stops any `gufo-*` container first. Single servers still run via `docker run`.
+- **Docker Compose:** `servers/docker-compose-gufo.yml` + `servers/start-gufo.sh` run ONE gufo model on host :8080 at a time (clients use :58080, DNAT'd to :8080; default: Qwen4-35B-A3B Q8_0; `qwen4 q4` / `qwen38-27b` / `qwen38-fn` / `deepseek-v41` for others) — resolves video/render GIDs dynamically, checks free memory before start, stops any `gufo-*` container first. Single servers still run via `docker run`.

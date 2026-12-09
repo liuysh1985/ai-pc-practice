@@ -7,7 +7,7 @@
 ```bash
 # Install dependencies
 sudo apt update
-sudo apt install ca-certificates curl lsb-release gnupg util-linux-extra
+sudo apt -y install ca-certificates curl lsb-release gnupg util-linux-extra
 
 # Add Docker GPG key
 sudo install -m 0755 -d /etc/apt/keyrings
@@ -19,7 +19,7 @@ echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.
 
 # Install Docker Engine and Compose
 sudo apt update
-sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo apt -y install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 
 # Run Docker without sudo
 sudo groupadd docker 2>/dev/null || true
@@ -34,11 +34,11 @@ newgrp docker
 2. Set kernel memory parameters:
 
 ```bash
-cat <<EOF | sudo tee /etc/sysctl.conf
+cat <<EOF | sudo tee /etc/sysctl.d/99-llm.conf
 vm.swappiness=10
 vm.max_map_count=1048576
 EOF
-sudo sysctl -p
+sudo sysctl --system
 ```
 
 3. Allow unlimited memlock:
@@ -75,7 +75,7 @@ sudo dmesg | grep -E -i "amdgpu.*memory|GTT|TTM"
 
 ```bash
 wget https://github.com/Umio-Yasuno/amdgpu_top/releases/download/v0.11.5/amdgpu-top_without_gui_0.11.5-1_amd64.deb -O /tmp/amdgpu_top.deb
-sudo apt install /tmp/amdgpu_top.deb
+sudo apt -y install /tmp/amdgpu_top.deb
 amdgpu_top
 ```
 

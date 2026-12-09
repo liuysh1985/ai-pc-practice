@@ -118,7 +118,8 @@ docker run --name "gufo-qwen38-27b" -d --rm \
   gufo serve --host 0.0.0.0 --port 8080 llm \
   --model /models/qwen38-27b/Qwen3.8-27B-UD-Q4_K_XL.gguf \
   --speculative dflash2 \
-  --dflash-model /models/qwen38-27b-dflash2/Qwen3.8-27B-DFlash2-Q4_K_M.gguf
+  --dflash-model /models/qwen38-27b-dflash2/Qwen3.8-27B-DFlash2-Q4_K_M.gguf \
+  --context 131072 -j 2
 ```
 
 ### Qwen3.8-Flash-Next (with MTP speculative decoding)
@@ -202,8 +203,6 @@ docker run --name "inkling-2-mini" -d --rm \
 
 ### DeepSeek v4.1 Flash 1017
 
-Run via the wrapper (single-model quick start): `./start-gufo.sh deepseek-v41`. The manual equivalent:
-
 ```bash
 docker run --name "gufo-deepseek-v41" -d --rm \
   -u 1000:1000 \
@@ -255,39 +254,15 @@ docker run --name "hy4-flash-strata" -d --rm \
 
 ---
 
-## Running two models together
-
-`servers/docker-compose.yml` + `servers/start-two.sh` run **Qwen3.8-27B (Gufo)** and **Qwen3.6-35B-A3B (llama.cpp)** at the same time. Both containers listen on 8080 internally; host ports are split:
-
-| Model | Server | Host port |
-|-------|--------|-----------|
-| Qwen3.8-27B | Gufo | 58080 |
-| Qwen3.6-35B-A3B | llama.cpp | 58081 |
-
-```bash
-cd servers
-./start-two.sh          # start both + wait for /health
-./start-two.sh status   # docker compose ps
-./start-two.sh logs     # follow logs
-./start-two.sh stop     # docker compose down
-```
-
-> ⚠️ The `llama` provider in `opencode.jsonc` must point at **58081** (not 58080) while both run, or it will hit Gufo's Qwen3.8-27B.
-
-> ⚠️ This setup publishes the 27B on host **:58080**, which conflicts with the DNAT rule (`:58080 → :8080`) used by the [quick-start setup](#quick-start-one-gufo-model-at-a-time) — incoming traffic to 58080 gets redirected to 8080 instead. Remove/pause the DNAT rule while running the two-model setup.
-
-Combined footprint is roughly 45–55 GB unified memory (Q4 weights + drafts + q8_0 KV cache) — fits the GTT setup (~110 GB `ttm.pages_limit`).
-
----
-
 ## Quick start: one Gufo model at a time
 
-`servers/docker-compose-gufo.yml` + `servers/start-gufo.sh` start a single Gufo-served model on host port **:8080**. The `gufo` provider in `opencode.jsonc` keeps pointing at **:58080**, which a host DNAT rule forwards to :8080 — no client config changes needed. The host has 128 GB RAM, so models run one at a time; starting one automatically stops any container named `gufo-*` (this also covers `start-two.sh`'s `gufo-qwen38-27b` and older manual `docker run` containers).
+`servers/docker-compose-gufo.yml` + `servers/start-gufo.sh` start a single Gufo-served model on host port **:8080**. Clients keep hitting **:58080**, which a host DNAT rule forwards to :8080. The host has 128 GB RAM, so models run one at a time; starting one automatically stops any container named `gufo-*` (this also covers the manual `gufo-qwen38-27b` run above and older manual `docker run` containers).
 
 | Command | Model | Image | Min free memory (at startup) |
 |---------|-------|-------|-----------------|
 | `./start-gufo.sh` | Qwen4-35B-A3B **Q8_0** (default) | gufo-runtime:0.41.0 | ~64 GiB |
 | `./start-gufo.sh qwen4 q4` | Qwen4-35B-A3B Q4_K_XL | gufo-runtime:0.41.0 | ~48 GiB |
+| `./start-gufo.sh qwen38-27b` | Qwen3.8-27B (UD-Q4_K_XL + dflash2) | gufo-runtime:0.41.0 | ~40 GiB |
 | `./start-gufo.sh qwen38-fn` | Qwen3.8-Flash-Next | gufo-runtime:0.41.0 | ~88 GiB |
 | `./start-gufo.sh deepseek-v41` | DeepSeek v4.1 Flash 1017 (UD-IQ2_XXS + dspark) | gufo-runtime:0.41.0 | ~100 GiB |
 
@@ -305,8 +280,9 @@ Notes:
 - No `--cache-ram-bytes` on any service: gufo sizes the KV cache automatically from the host's available memory (by default it takes half of what is free at model load, up to 32 GiB — on a tight host it settles much lower; the startup log reports the budget). Before starting, `MemAvailable` from `/proc/meminfo` is checked against the minimum above; the script aborts when free memory is too low. Override with `NEED_GIB=<gib>`, skip with `SKIP_MEM_CHECK=1`.
 - **Monitor memory with the host's `free`/`/proc/meminfo`, not `docker stats`** — on Strix Halo the model weights and KV live in GTT/TTM buffers allocated by the kernel amdgpu driver, so they don't count in a container's process RSS and `docker stats` undercounts badly. To measure the model's real footprint, read GTT usage (`rocm-smi --showmeminfo vram` or `/sys/class/drm/card*/device/mem_info_gtt_used`): **qwen4 Q8_0 settles at ~50 GiB GTT right after startup** (≈ 37 GiB weights + KV/state buffers). Note the OS sees ~120 GiB, not 128: the 8 GiB BIOS UMA VRAM carve-out is not in MemTotal. The model's own footprint ≈ used memory minus normal OS overhead.
 - **qwen38-fn is heavy — and grows after use:** Qwen3.8-Flash-Next (UD-Q4_K_XL + MTP, 128K context × 2 sessions) has an **88 GiB startup floor**. MTP reserves ~27.5 KiB per token of context capacity at startup but only commits pages as conversations touch them, and the lookup/ngram structures build up during use — measured steady state after a conversation is **~16 GiB available** out of the ~120 GiB the OS sees (model footprint ≈ 100 GiB once OS overhead is subtracted). That is expected behavior, not a leak. The script aborts when `MemAvailable` is below 88 GiB; if you need headroom for other workloads on this host, lower `--context` or pin `--cache-ram-bytes` explicitly in the compose file.
-- opencode model IDs served on :8080, reached by clients via DNAT :58080 (already registered in `opencode.jsonc`): `gufo/Qwen4-35B-A3B`, `gufo/qwen3.8-flash-next`.
-- **deepseek-v41** is not yet registered in `opencode.jsonc`, and its `~100 GiB` minimum is an estimate (expert cache 60 GiB + cache-ram 12 GiB + draft/mmproj/overhead) — update it from the startup log after the first measured run (`NEED_GIB=…` overrides).
+- Served on :8080 as `gufo/Qwen4-35B-A3B` and `gufo/qwen3.8-flash-next` (clients reach them via DNAT :58080).
+- **qwen38-27b** is served as `gufo/Qwen3.8-27B`; its `~40 GiB` minimum is an estimate (~16 GiB weights + ~4 GiB dflash2 draft + overhead + cache floor) — confirm the served model ID and the KV budget from the startup log, update the floor after the first measured run (`NEED_GIB=…` overrides).
+- **deepseek-v41**'s `~100 GiB` minimum is an estimate: the 70 GiB expert cache + 12 GiB cache-ram pin **82 GiB** at startup against the ~120 GiB `MemAvailable` this host ever shows, so the floor leaves only ~20 GiB of slack — a stray container or a desktop session will abort the start (`NEED_GIB=…` overrides, `SKIP_MEM_CHECK=1` skips). Update it from the startup log after the first measured run.
 
 ---
 

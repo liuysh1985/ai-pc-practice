@@ -3,8 +3,8 @@
 # run one at a time). opencode clients keep using :58080, which is DNAT'd
 # to :8080 on this host.
 #
-# Starting a model first stops any container named gufo-* (including
-# start-two.sh's gufo-qwen38-27b and older manual docker-run containers).
+# Starting a model first stops any container named gufo-* (including older
+# manual docker-run containers such as gufo-qwen38-27b).
 # Containers that are NOT named gufo-* are never touched; if one of them
 # holds :8080 the script exits with an error instead.
 #
@@ -21,6 +21,7 @@
 #   ./start-gufo.sh              start Qwen4-35B-A3B Q8_0 (default)
 #   ./start-gufo.sh qwen4 q4     start Qwen4-35B-A3B Q4_K_XL
 #   ./start-gufo.sh qwen4 q8     start Qwen4-35B-A3B Q8_0
+#   ./start-gufo.sh qwen38-27b   start Qwen3.8-27B (UD-Q4_K_XL + dflash2)
 #   ./start-gufo.sh qwen38-fn    start Qwen3.8-Flash-Next
 #   ./start-gufo.sh deepseek-v41  start DeepSeek v4.1 Flash 1017 (UD-IQ2_XXS + dspark)
 #   ./start-gufo.sh stop         stop the running gufo container
@@ -31,6 +32,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 COMPOSE_FILE="docker-compose-gufo.yml"
+# Every compose profile, so logs/status/ps see all services.
+PROFILES=(--profile qwen38-27b --profile qwen38-fn --profile qwen4 --profile deepseek-v41)
 PORT=8080   # host port gufo publishes; opencode clients hit :58080 (DNAT -> :8080)
 
 die() { echo "error: $*" >&2; exit 1; }
@@ -123,14 +126,24 @@ resolve_gids
 
 case "$model" in
   logs)
-    exec compose --profile qwen38-fn --profile qwen4 --profile deepseek-v41 logs -f "${@:2}"
+    exec compose "${PROFILES[@]}" logs -f "${@:2}"
     ;;
   status)
-    exec compose --profile qwen38-fn --profile qwen4 --profile deepseek-v41 ps
+    exec compose "${PROFILES[@]}" ps
     ;;
 esac
 
 case "$model" in
+  qwen38-27b)
+    [[ $# -le 1 ]] || die "$model takes no extra arguments (got: ${*:2})"
+    profile="qwen38-27b"
+    container="gufo-qwen38-27b"
+    opencode_model="gufo/Qwen3.8-27B"
+    need_gib=40   # estimate: ~16 GiB weights + ~4 GiB dflash2 draft + overhead + cache floor
+    require_files \
+      "$MODELS/qwen38-27b/Qwen3.8-27B-UD-Q4_K_XL.gguf" \
+      "$MODELS/qwen38-27b-dflash2/Qwen3.8-27B-DFlash2-Q4_K_M.gguf"
+    ;;
   qwen38-fn)
     [[ $# -le 1 ]] || die "$model takes no extra arguments (got: ${*:2})"
     profile="qwen38-fn"
@@ -165,15 +178,15 @@ case "$model" in
     [[ $# -le 1 ]] || die "$model takes no extra arguments (got: ${*:2})"
     profile="deepseek-v41"
     container="gufo-deepseek-v41"
-    opencode_model="gufo/DeepSeek-V4.1-Flash-1017 (add to opencode.jsonc)"
-    need_gib=100  # required free memory floor (expert cache 60 GiB + cache-ram 12 GiB + draft/mmproj/overhead)
+    opencode_model="gufo/DeepSeek-V4.1-Flash-1017"
+    need_gib=100  # required free memory floor (expert cache 70 GiB + cache-ram 12 GiB = 82 GiB pinned, + draft/mmproj/overhead)
     require_files \
       "$MODELS/deepseek-v41-flash-1017/UD-IQ2_XXS/DeepSeek-V4.1-Flash-1017-UD-IQ2_XXS-00001-of-00006.gguf" \
       "$MODELS/deepseek-v41-flash-1017/DeepSeek-V4.1-Flash-1017-DSpark-draft-Q2K-Q4K.gguf" \
       "$MODELS/deepseek-v41-flash-1017/mmproj-BF16.gguf"
     ;;
   *)
-    die "unknown model '$model' (expected: qwen38-fn, qwen4, deepseek-v41, stop, logs, status)"
+    die "unknown model '$model' (expected: qwen38-27b, qwen38-fn, qwen4, deepseek-v41, stop, logs, status)"
     ;;
 esac
 
@@ -206,7 +219,7 @@ rc=0
 wait_ready || rc=1
 
 echo
-compose --profile qwen38-fn --profile qwen4 --profile deepseek-v41 ps
+compose "${PROFILES[@]}" ps
 
 if [[ $rc -eq 0 ]]; then
   echo

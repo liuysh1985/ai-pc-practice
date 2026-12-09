@@ -7,12 +7,14 @@
 #   ./start-gufo.sh           -> Qwen4-35B-A3B Q8_0   (default)
 #   ./start-gufo.sh qwen4 q4  -> Qwen4-35B-A3B Q4_K_XL
 #   ./start-gufo.sh qwen38-fn -> Qwen3.8-Flash-Next
+#   ./start-gufo.sh deepseek-v41  -> DeepSeek v4.1 Flash 1017 (UD-IQ2_XXS + dspark)
 #
 # Qwen4 quantization is switched via env var (the wrapper exports it):
 #   QWEN4_QUANT=Q8_0|UD-Q4_K_XL
 #
-# KV cache: no --cache-ram-bytes on either service — gufo sizes it
-# automatically from the host's available memory.
+# KV cache: no --cache-ram-bytes on the Qwen services — gufo sizes it
+# automatically from the host's available memory. DeepSeek is the exception:
+# its weights exceed RAM, so expert cache and RAM cache are pinned explicitly.
 #
 # VIDEO_GID / RENDER_GID are resolved from the host by the wrapper (group IDs
 # vary per machine) and are REQUIRED here — always start via ./start-gufo.sh.
@@ -35,7 +37,7 @@ x-gufo-common: &gufo-common
 services:
   gufo-qwen38-fn:
     <<: *gufo-common
-    image: ghcr.io/gufo-org/toolboxes/gufo-runtime:0.40.0
+    image: ghcr.io/gufo-org/toolboxes/gufo-runtime:0.41.0
     container_name: gufo-qwen38-fn
     profiles: ["qwen38-fn"]
     ports:
@@ -49,7 +51,7 @@ services:
 
   gufo-qwen4:
     <<: *gufo-common
-    image: ghcr.io/gufo-org/toolboxes/gufo-runtime:0.40.0
+    image: ghcr.io/gufo-org/toolboxes/gufo-runtime:0.41.0
     container_name: gufo-qwen4
     profiles: ["qwen4"]
     ports:
@@ -62,3 +64,20 @@ services:
       --context 1048576
       --mmproj /models/qwen4-35b-a3b/mmproj-BF16.gguf
       -j 2
+
+  gufo-deepseek-v41:
+    <<: *gufo-common
+    image: ghcr.io/gufo-org/toolboxes/gufo-runtime:0.41.0
+    container_name: gufo-deepseek-v41
+    profiles: ["deepseek-v41"]
+    ports:
+      - "8080:8080"
+    command: >
+      gufo serve --host 0.0.0.0 --port 8080 llm
+      --model /models/deepseek-v41-flash-1017/UD-IQ2_XXS/DeepSeek-V4.1-Flash-1017-UD-IQ2_XXS-00001-of-00006.gguf
+      --speculative dspark
+      --dspark-model /models/deepseek-v41-flash-1017/DeepSeek-V4.1-Flash-1017-DSpark-draft-Q2K-Q4K.gguf
+      --context 131072 -j 1
+      --mmproj /models/deepseek-v41-flash-1017/mmproj-BF16.gguf
+      --expert-cache-bytes 64424509440
+      --cache-ram-bytes 12884901888

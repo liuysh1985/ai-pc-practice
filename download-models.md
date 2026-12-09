@@ -36,6 +36,7 @@ alias hfd=$HOME/LLM_Practice/scripts/hfd.sh
 | Qwen3.8-Flash-Next (GGUF) | `unsloth/Qwen3.8-Flash-Next-GGUF` | `models/qwen38-flash-next/` |
 | Qwen3.6-35B-A3B (MTP) | `unsloth/Qwen3.6-35B-A3B-MTP-GGUF` | `models/qwen36-35b-a3b/` |
 | Inkling 2 Mini | `unsloth/Inkling-2-Mini-GGUF` | `models/inkling-2-mini/` |
+| DeepSeek v4.1 Flash 1017 | `unsloth/DeepSeek-V4.1-Flash-1017-GGUF` (draft: `Lucebox/DeepSeek-V4.1-Flash-1017-ROCMFP-GGUF`) | `models/deepseek-v41-flash-1017/` |
 | Hy4-Flash-Strata | `strata-engine/Hy4-Flash-Strata` | `models/strata-engine/Hy4-Flash-Strata/` |
 | Qwen4-35B-A3B | `unsloth/Qwen4-35B-A3B-GGUF` | `models/qwen4-35b-a3b/` |
 
@@ -114,5 +115,16 @@ hfd unsloth/Qwen4-35B-A3B-GGUF \
   --include "UD-Q4_K_XL/*" \
   --include "Q8_0/*" \
   --include "mmproj-BF16.gguf" \
+  --tool aria2c -x 10
+
+# Deepseek-v4.1-Flash-1017, weight, ngram and draft
+hfd unsloth/DeepSeek-V4.1-Flash-1017-GGUF \
+  --local-dir $HOME/LLM_Practice/models/deepseek-v41-flash-1017 \
+  --include "mmproj-BF16.gguf" \
+  --include "UD-IQ2_XXS/*" \
+  --tool aria2c -x 10
+hfd Lucebox/DeepSeek-V4.1-Flash-1017-ROCMFP-GGUF \
+  --local-dir $HOME/LLM_Practice/models/deepseek-v41-flash-1017 \
+  --include "DeepSeek-V4.1-Flash-1017-DSpark-draft-Q2K-Q4K.gguf" \
   --tool aria2c -x 10
 ```

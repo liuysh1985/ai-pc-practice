@@ -22,6 +22,7 @@
 #   ./start-gufo.sh qwen4 q4     start Qwen4-35B-A3B Q4_K_XL
 #   ./start-gufo.sh qwen4 q8     start Qwen4-35B-A3B Q8_0
 #   ./start-gufo.sh qwen38-fn    start Qwen3.8-Flash-Next
+#   ./start-gufo.sh deepseek-v41  start DeepSeek v4.1 Flash 1017 (UD-IQ2_XXS + dspark)
 #   ./start-gufo.sh stop         stop the running gufo container
 #   ./start-gufo.sh logs         follow logs
 #   ./start-gufo.sh status       show container status
@@ -122,10 +123,10 @@ resolve_gids
 
 case "$model" in
   logs)
-    exec compose --profile qwen38-fn --profile qwen4 logs -f "${@:2}"
+    exec compose --profile qwen38-fn --profile qwen4 --profile deepseek-v41 logs -f "${@:2}"
     ;;
   status)
-    exec compose --profile qwen38-fn --profile qwen4 ps
+    exec compose --profile qwen38-fn --profile qwen4 --profile deepseek-v41 ps
     ;;
 esac
 
@@ -160,8 +161,19 @@ case "$model" in
       "$MODELS/qwen4-35b-a3b/MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf" \
       "$MODELS/qwen4-35b-a3b/mmproj-BF16.gguf"
     ;;
+  deepseek-v41)
+    [[ $# -le 1 ]] || die "$model takes no extra arguments (got: ${*:2})"
+    profile="deepseek-v41"
+    container="gufo-deepseek-v41"
+    opencode_model="gufo/DeepSeek-V4.1-Flash-1017 (add to opencode.jsonc)"
+    need_gib=100  # required free memory floor (expert cache 60 GiB + cache-ram 12 GiB + draft/mmproj/overhead)
+    require_files \
+      "$MODELS/deepseek-v41-flash-1017/UD-IQ2_XXS/DeepSeek-V4.1-Flash-1017-UD-IQ2_XXS-00001-of-00006.gguf" \
+      "$MODELS/deepseek-v41-flash-1017/DeepSeek-V4.1-Flash-1017-DSpark-draft-Q2K-Q4K.gguf" \
+      "$MODELS/deepseek-v41-flash-1017/mmproj-BF16.gguf"
+    ;;
   *)
-    die "unknown model '$model' (expected: qwen38-fn, qwen4, stop, logs, status)"
+    die "unknown model '$model' (expected: qwen38-fn, qwen4, deepseek-v41, stop, logs, status)"
     ;;
 esac
 
@@ -194,7 +206,7 @@ rc=0
 wait_ready || rc=1
 
 echo
-compose --profile qwen38-fn --profile qwen4 ps
+compose --profile qwen38-fn --profile qwen4 --profile deepseek-v41 ps
 
 if [[ $rc -eq 0 ]]; then
   echo

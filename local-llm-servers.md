@@ -99,7 +99,7 @@ docker run --name "halogen-qwen38-fn" -d --rm -p 8731:8731 \
 | | |
 |---|---|
 | **Repo** | https://github.com/gufo-org/gufo |
-| **Image** | `ghcr.io/gufo-org/toolboxes/gufo-runtime:0.40.0` |
+| **Image** | `ghcr.io/gufo-org/toolboxes/gufo-runtime:0.41.0` |
 | **Docs** | https://github.com/gufo-org/gufo/tree/main/docs |
 | **Port** | 8080 |
 
@@ -114,7 +114,7 @@ docker run --name "gufo-qwen38-27b" -d --rm \
   --ulimit memlock=-1 \
   -p 8080:8080 \
   -v $HOME/LLM_Practice/models:/models:ro \
-  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.37.0 \
+  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.41.0 \
   gufo serve --host 0.0.0.0 --port 8080 llm \
   --model /models/qwen38-27b/Qwen3.8-27B-UD-Q4_K_XL.gguf \
   --speculative dflash2 \
@@ -132,7 +132,7 @@ docker run --name "gufo-qwen38-fn" -d --rm \
   --ulimit memlock=-1 \
   -p 8080:8080 \
   -v $HOME/LLM_Practice/models:/models:ro \
-  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.40.0 \
+  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.41.0 \
   gufo serve --host 0.0.0.0 --port 8080 llm \
   --model /models/qwen38-flash-next/UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf \
   --speculative mtp \
@@ -152,7 +152,7 @@ docker run --name "gufo-qwen4-35b-a3b-q4" -d --rm \
   --ulimit memlock=-1 \
   -p 8080:8080 \
   -v $HOME/LLM_Practice/models:/models:ro \
-  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.40.0 \
+  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.41.0 \
   gufo serve --host 0.0.0.0 --port 8080 llm \
   --model /models/qwen4-35b-a3b/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf \
   --speculative mtp \
@@ -170,7 +170,7 @@ docker run --name "gufo-qwen4-35b-a3b-q8" -d --rm \
   --ulimit memlock=-1 \
   -p 8080:8080 \
   -v $HOME/LLM_Practice/models:/models:ro \
-  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.40.0 \
+  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.41.0 \
   gufo serve --host 0.0.0.0 --port 8080 llm \
   --model /models/qwen4-35b-a3b/Q8_0/Qwen4-35B-A3B-Q8_0-00001-of-00002.gguf \
   --speculative mtp \
@@ -191,7 +191,7 @@ docker run --name "inkling-2-mini" -d --rm \
   --ulimit memlock=-1 \
   -p 8080:8080 \
   -v $HOME/LLM_Practice/models/inkling-2-mini:/models:ro \
-  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.37.0 \
+  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.41.0 \
   gufo serve --host 0.0.0.0 --port 8080 llm \
   --model /models/Inkling-2-Mini-UD-Q4_K_XL.gguf \
   --speculative dspark \
@@ -200,9 +200,29 @@ docker run --name "inkling-2-mini" -d --rm \
   --cache-ram-bytes 17179869184
 ```
 
-### Muse Glimmer 30B
+### DeepSeek v4.1 Flash 1017
 
-> Command pending — model downloaded but run command not yet recorded.
+Run via the wrapper (single-model quick start): `./start-gufo.sh deepseek-v41`. The manual equivalent:
+
+```bash
+docker run --name "gufo-deepseek-v41" -d --rm \
+  -u 1000:1000 \
+  --device /dev/kfd \
+  --device /dev/dri \
+  --group-add 44 --group-add 990 \
+  --ulimit memlock=-1 \
+  -p 8080:8080 \
+  -v $HOME/LLM_Practice/models/deepseek-v41-flash-1017:/models:ro \
+  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.41.0 \
+  gufo serve --host 0.0.0.0 --port 8080 llm \
+  --model /models/UD-IQ2_XXS/DeepSeek-V4.1-Flash-1017-UD-IQ2_XXS-00001-of-00006.gguf \
+  --speculative dspark \
+  --dspark-model /models/DeepSeek-V4.1-Flash-1017-DSpark-draft-Q2K-Q4K.gguf \
+  --context 131072 -j 1 \
+  --mmproj /models/mmproj-BF16.gguf \
+  --expert-cache-bytes 75161927680 \
+  --cache-ram-bytes 12884901888
+```
 
 ---
 
@@ -266,9 +286,10 @@ Combined footprint is roughly 45–55 GB unified memory (Q4 weights + drafts + q
 
 | Command | Model | Image | Min free memory (at startup) |
 |---------|-------|-------|-----------------|
-| `./start-gufo.sh` | Qwen4-35B-A3B **Q8_0** (default) | gufo-runtime:0.40.0 | ~64 GiB |
-| `./start-gufo.sh qwen4 q4` | Qwen4-35B-A3B Q4_K_XL | gufo-runtime:0.40.0 | ~48 GiB |
-| `./start-gufo.sh qwen38-fn` | Qwen3.8-Flash-Next | gufo-runtime:0.40.0 | ~88 GiB |
+| `./start-gufo.sh` | Qwen4-35B-A3B **Q8_0** (default) | gufo-runtime:0.41.0 | ~64 GiB |
+| `./start-gufo.sh qwen4 q4` | Qwen4-35B-A3B Q4_K_XL | gufo-runtime:0.41.0 | ~48 GiB |
+| `./start-gufo.sh qwen38-fn` | Qwen3.8-Flash-Next | gufo-runtime:0.41.0 | ~88 GiB |
+| `./start-gufo.sh deepseek-v41` | DeepSeek v4.1 Flash 1017 (UD-IQ2_XXS + dspark) | gufo-runtime:0.41.0 | ~100 GiB |
 
 ```bash
 cd servers
@@ -285,6 +306,7 @@ Notes:
 - **Monitor memory with the host's `free`/`/proc/meminfo`, not `docker stats`** — on Strix Halo the model weights and KV live in GTT/TTM buffers allocated by the kernel amdgpu driver, so they don't count in a container's process RSS and `docker stats` undercounts badly. To measure the model's real footprint, read GTT usage (`rocm-smi --showmeminfo vram` or `/sys/class/drm/card*/device/mem_info_gtt_used`): **qwen4 Q8_0 settles at ~50 GiB GTT right after startup** (≈ 37 GiB weights + KV/state buffers). Note the OS sees ~120 GiB, not 128: the 8 GiB BIOS UMA VRAM carve-out is not in MemTotal. The model's own footprint ≈ used memory minus normal OS overhead.
 - **qwen38-fn is heavy — and grows after use:** Qwen3.8-Flash-Next (UD-Q4_K_XL + MTP, 128K context × 2 sessions) has an **88 GiB startup floor**. MTP reserves ~27.5 KiB per token of context capacity at startup but only commits pages as conversations touch them, and the lookup/ngram structures build up during use — measured steady state after a conversation is **~16 GiB available** out of the ~120 GiB the OS sees (model footprint ≈ 100 GiB once OS overhead is subtracted). That is expected behavior, not a leak. The script aborts when `MemAvailable` is below 88 GiB; if you need headroom for other workloads on this host, lower `--context` or pin `--cache-ram-bytes` explicitly in the compose file.
 - opencode model IDs served on :8080, reached by clients via DNAT :58080 (already registered in `opencode.jsonc`): `gufo/Qwen4-35B-A3B`, `gufo/qwen3.8-flash-next`.
+- **deepseek-v41** is not yet registered in `opencode.jsonc`, and its `~100 GiB` minimum is an estimate (expert cache 60 GiB + cache-ram 12 GiB + draft/mmproj/overhead) — update it from the startup log after the first measured run (`NEED_GIB=…` overrides).
 
 ---
 

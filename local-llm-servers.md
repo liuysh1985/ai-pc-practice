@@ -288,12 +288,14 @@ Notes:
 
 ### Open WebUI (chat window, `--ui`)
 
-`./start-gufo.sh <model> --ui` additionally starts Open WebUI (`ghcr.io/open-webui/open-webui:0.14.0`, compose profile `webui`) as container `open-webui` on host port **:3000**. Plain CPU workload — no GPU device groups, so it only adds a small RSS next to the model.
+`./start-gufo.sh <model> --ui` additionally starts Open WebUI (`ghcr.io/open-webui/open-webui:0.14.0`, compose profile `webui`) as container `open-webui` on host port **:3000**. Plain CPU workload — no GPU device groups, but with the bge-m3 embedding model loaded it adds a few GiB of RSS next to the model (unmeasured).
 
 - **Persistent by design:** the container is not named `gufo-*`, so `stop` and model switches leave it running; `./start-gufo.sh ui-stop` removes it. First visit to `http://192.168.34.66:3000` creates the admin account.
 - **Model-agnostic:** `OPENAI_API_BASE_URL=http://host.docker.internal:8080/v1` points at whichever model is on :8080 — after switching models, refresh the page and the model selector shows the new model.
 - **Persistence:** `$HOME/LLM_Practice/openweb-ui` → `/app/backend/data` (chats, users, uploads; never mount all of `/app/backend` — that shadows the image's app code). `start-gufo.sh` creates the dir and a one-time signing key `$HOME/LLM_Practice/.openwebui_secret_key` (exported as `WEBUI_SECRET_KEY`, so recreating the container does not log you out).
-- **GFW notes:** `RAG_EMBEDDING_MODEL_AUTO_UPDATE=false` + `ENABLE_VERSION_UPDATE_CHECK=false` stop the startup calls to Hugging Face / update.openwebui.com; `HF_ENDPOINT=https://hf-mirror.com` is the fallback for any model download.
+- **GFW notes:** `ENABLE_VERSION_UPDATE_CHECK=false` skips the openwebui.com version check; Hugging Face traffic goes through `HF_ENDPOINT=https://hf-mirror.com`.
+- **Embedding model:** pinned to `BAAI/bge-m3` via `RAG_EMBEDDING_MODEL` (the default all-MiniLM-L6-v2 is English-centric). The first start downloads it (~2.2 GB, unmeasured on this host) into the persistent data dir; later starts fall back to the local cache. **Changing the model later requires re-embedding any already-imported documents.**
+- **Memory floor:** with `--ui` the model's minimum-free-memory check is raised by **6 GiB** (`UI_NEED_GIB` in the script — unmeasured estimate for the UI process + bge-m3 RSS). `NEED_GIB=…` still overrides.
 
 ---
 

@@ -22,6 +22,8 @@
 # named gufo-*, so nothing here stops it except "ui-stop". Data persists in
 # $HOME/LLM_Practice/openweb-ui; the JWT signing key is generated once at
 # $HOME/LLM_Practice/.openwebui_secret_key and exported as WEBUI_SECRET_KEY.
+# Starting with --ui raises the memory floor by UI_NEED_GIB (6 GiB — unmeasured
+# estimate for the UI process + the bge-m3 embedding model's RSS).
 #
 # Usage:
 #   ./start-gufo.sh              start Qwen4-35B-A3B Q8_0 (default)
@@ -46,6 +48,7 @@ PROFILES=(--profile qwen38-27b --profile qwen38-fn --profile qwen4 --profile dee
 PORT=8080   # host port gufo publishes; opencode clients hit :58080 (DNAT -> :8080)
 UI_PORT=3000              # host port Open WebUI publishes (container listens on 8080 inside)
 UI_CONTAINER="open-webui" # deliberately NOT gufo-*: survives stop/model switches
+UI_NEED_GIB=6             # extra free-memory floor with --ui (UI + bge-m3 RSS; unmeasured)
 
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -248,8 +251,12 @@ esac
 
 stop_gufo
 check_port_free
+if (( with_ui )); then
+  prepare_ui
+  # UI + bge-m3 embedding model add a few GiB of RSS (unmeasured)
+  need_gib=$((need_gib + UI_NEED_GIB))
+fi
 check_memory "$need_gib"
-if (( with_ui )); then prepare_ui; fi
 
 up_profiles=(--profile "$profile")
 if (( with_ui )); then up_profiles+=(--profile webui); fi
@@ -277,14 +284,14 @@ wait_ready() {
 
 wait_ui() {
   local i
-  for i in $(seq 1 12); do   # up to 60 s — first start creates the SQLite DB
+  for i in $(seq 1 60); do   # up to 600 s — first start downloads bge-m3 (~2.2 GB) via hf-mirror
     if curl -fsS -o /dev/null --max-time 2 "http://localhost:$UI_PORT/health" 2>/dev/null; then
       echo "  ✓ $UI_CONTAINER ready on :$UI_PORT"
       return 0
     fi
-    sleep 5
+    sleep 10
   done
-  echo "  ! $UI_CONTAINER not answering /health after 60 s — check: $0 logs" >&2
+  echo "  ! $UI_CONTAINER not answering /health after 600 s — check: $0 logs" >&2
   return 1
 }
 

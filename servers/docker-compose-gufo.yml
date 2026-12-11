@@ -22,6 +22,9 @@
 # /app/backend/data (never mount all of /app/backend — that would shadow the
 # app code inside the image). WEBUI_SECRET_KEY is exported by the wrapper from
 # $HOME/LLM_Practice/.openwebui_secret_key so recreated containers keep logins.
+# The RAG embedding model is pinned to BAAI/bge-m3 (the default all-MiniLM is
+# English-centric); the first start downloads it (~2.2 GB) through HF_ENDPOINT
+# into the data dir, later starts fall back to that cache.
 #
 # KV cache: no --cache-ram-bytes on the Qwen services — gufo sizes it
 # automatically from the host's available memory. DeepSeek is the exception:
@@ -122,8 +125,10 @@ services:
       - OPENAI_API_KEY=not-needed
       # exported by start-gufo.sh (persisted key = logins survive recreation)
       - WEBUI_SECRET_KEY=${WEBUI_SECRET_KEY:-}
-      # host is behind the GFW: no startup calls to Hugging Face / openwebui.com
-      - RAG_EMBEDDING_MODEL_AUTO_UPDATE=false
+      # Chinese-capable embedding model (the default all-MiniLM is English-centric);
+      # the first start downloads it (~2.2 GB) via hf-mirror into the data dir
+      - RAG_EMBEDDING_MODEL=BAAI/bge-m3
+      # host is behind the GFW: skip the openwebui.com version check; HF goes via the mirror
       - ENABLE_VERSION_UPDATE_CHECK=false
       - HF_ENDPOINT=https://hf-mirror.com
     volumes:

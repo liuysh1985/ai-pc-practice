@@ -17,6 +17,12 @@
 # from available memory (no --cache-ram-bytes).
 # Override the minimum with NEED_GIB=<gib>, or skip with SKIP_MEM_CHECK=1.
 #
+# Open WebUI (--ui): persistent chat UI container "open-webui" on host :3000,
+# pointed at whichever model is on :8080 (via host.docker.internal). It is not
+# named gufo-*, so nothing here stops it except "ui-stop". Data persists in
+# $HOME/LLM_Practice/openweb-ui; the JWT signing key is generated once at
+# $HOME/LLM_Practice/.openwebui_secret_key and exported as WEBUI_SECRET_KEY.
+#
 # Usage:
 #   ./start-gufo.sh              start Qwen4-35B-A3B Q8_0 (default)
 #   ./start-gufo.sh qwen4 q4     start Qwen4-35B-A3B Q4_K_XL
@@ -24,7 +30,10 @@
 #   ./start-gufo.sh qwen38-27b   start Qwen3.8-27B (UD-Q4_K_XL + dflash2)
 #   ./start-gufo.sh qwen38-fn    start Qwen3.8-Flash-Next
 #   ./start-gufo.sh deepseek-v41  start DeepSeek v4.1 Flash 1017 (UD-IQ2_XXS + dspark)
+#   ./start-gufo.sh qwen4 --ui   start default model + Open WebUI on :3000
+#                                (--ui works with any model, any arg order)
 #   ./start-gufo.sh stop         stop the running gufo container
+#   ./start-gufo.sh ui-stop      stop Open WebUI (stop/model switches leave it up)
 #   ./start-gufo.sh logs         follow logs
 #   ./start-gufo.sh status       show container status
 set -euo pipefail
@@ -33,8 +42,10 @@ cd "$(dirname "$0")"
 
 COMPOSE_FILE="docker-compose-gufo.yml"
 # Every compose profile, so logs/status/ps see all services.
-PROFILES=(--profile qwen38-27b --profile qwen38-fn --profile qwen4 --profile deepseek-v41)
+PROFILES=(--profile qwen38-27b --profile qwen38-fn --profile qwen4 --profile deepseek-v41 --profile webui)
 PORT=8080   # host port gufo publishes; opencode clients hit :58080 (DNAT -> :8080)
+UI_PORT=3000              # host port Open WebUI publishes (container listens on 8080 inside)
+UI_CONTAINER="open-webui" # deliberately NOT gufo-*: survives stop/model switches
 
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -113,11 +124,56 @@ check_memory() {
   fi
 }
 
+# Set up what the Open WebUI service needs (only with --ui):
+# - data dir owned by the invoking user (compose would create it as root);
+# - a stable JWT signing key so recreated containers don't log everyone out
+#   (kept OUTSIDE the bind mount so it never mixes with Open WebUI's own files);
+# - host :3000 free (an already-running open-webui is fine — up -d is idempotent).
+prepare_ui() {
+  mkdir -p "$HOME/LLM_Practice/openweb-ui"
+
+  local keyfile="$HOME/LLM_Practice/.openwebui_secret_key"
+  if [[ ! -s "$keyfile" ]]; then
+    (umask 077; openssl rand -hex 32 > "$keyfile") || die "cannot write $keyfile (openssl rand failed)"
+    echo "Generated Open WebUI signing key: $keyfile"
+  fi
+  export WEBUI_SECRET_KEY
+  WEBUI_SECRET_KEY=$(<"$keyfile")
+
+  local owner
+  owner=$(docker ps --filter "publish=$UI_PORT" --format '{{.Names}}')
+  if [[ -n "$owner" && "$owner" != "$UI_CONTAINER" ]]; then
+    die "port $UI_PORT is held by '$owner' (not '$UI_CONTAINER' — stop it manually or remap it in $COMPOSE_FILE)"
+  fi
+}
+
+# Strip the --ui flag from anywhere in the arguments; the model/quant parsing
+# below only sees the remaining positional args (qwen4 --ui == --ui qwen4).
+with_ui=0
+_args=()
+for _a in "$@"; do
+  case "$_a" in
+    --ui) with_ui=1 ;;
+    *)    _args+=("$_a") ;;
+  esac
+done
+set -- ${_args[@]+"${_args[@]}"}
+
 model="${1:-qwen4}"
 
 # stop only removes containers by name — no compose (and no GIDs) needed
 if [[ "$model" == "stop" ]]; then
   stop_gufo
+  exit 0
+fi
+
+# ui-stop only removes the persistent Open WebUI container
+if [[ "$model" == "ui-stop" ]]; then
+  if docker rm -f "$UI_CONTAINER" > /dev/null 2>&1; then
+    echo "Stopped $UI_CONTAINER"
+  else
+    echo "$UI_CONTAINER not running"
+  fi
   exit 0
 fi
 
@@ -186,16 +242,20 @@ case "$model" in
       "$MODELS/deepseek-v41-flash-1017/mmproj-BF16.gguf"
     ;;
   *)
-    die "unknown model '$model' (expected: qwen38-27b, qwen38-fn, qwen4, deepseek-v41, stop, logs, status)"
+    die "unknown model '$model' (expected: qwen38-27b, qwen38-fn, qwen4, deepseek-v41, stop, ui-stop, logs, status)"
     ;;
 esac
 
 stop_gufo
 check_port_free
 check_memory "$need_gib"
+if (( with_ui )); then prepare_ui; fi
+
+up_profiles=(--profile "$profile")
+if (( with_ui )); then up_profiles+=(--profile webui); fi
 
 echo "Starting $container on :$PORT (model load can take a few minutes)..."
-compose --profile "$profile" up -d
+compose "${up_profiles[@]}" up -d
 
 wait_ready() {
   local i state
@@ -215,17 +275,38 @@ wait_ready() {
   return 1
 }
 
+wait_ui() {
+  local i
+  for i in $(seq 1 12); do   # up to 60 s — first start creates the SQLite DB
+    if curl -fsS -o /dev/null --max-time 2 "http://localhost:$UI_PORT/health" 2>/dev/null; then
+      echo "  ✓ $UI_CONTAINER ready on :$UI_PORT"
+      return 0
+    fi
+    sleep 5
+  done
+  echo "  ! $UI_CONTAINER not answering /health after 60 s — check: $0 logs" >&2
+  return 1
+}
+
 rc=0
 wait_ready || rc=1
+if (( with_ui )) && [[ $rc -eq 0 ]]; then
+  wait_ui || rc=1
+fi
 
 echo
 compose "${PROFILES[@]}" ps
 
 if [[ $rc -eq 0 ]]; then
+  host=$(hostname -I 2>/dev/null | awk '{print $1}' || echo localhost)
   echo
   echo "Model up:"
-  echo "  http://$(hostname -I 2>/dev/null | awk '{print $1}' || echo localhost):$PORT"
+  echo "  http://$host:$PORT"
   echo "  opencode model: $opencode_model (client URL uses DNAT :58080 -> :$PORT)"
+  if (( with_ui )); then
+    echo "Open WebUI: http://$host:$UI_PORT (talks to the model currently on :$PORT;"
+    echo "  refresh the page after switching models; stop it with: $0 ui-stop)"
+  fi
 fi
 
 exit $rc

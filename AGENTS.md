@@ -13,6 +13,7 @@
 - **Models live at:** `$HOME/LLM_Practice/models/` on the host
 - **Python venv:** `$HOME/LLM_Practice/py3-venv` (HuggingFace CLI, aria2)
 - **Scripts dir:** `$HOME/LLM_Practice/scripts/` (hfd mirror script)
+- **Open WebUI data:** `$HOME/LLM_Practice/openweb-ui` (signing key: `$HOME/LLM_Practice/.openwebui_secret_key`)
 - **Host IP:** `192.168.34.66` (the mini PC)
 
 ## Server quick reference
@@ -25,6 +26,7 @@ All servers in `local-llm-servers.md`.
 | Halogen Flash | 8731 | `ghcr.io/peonist-ai/halogen-flash-server:0.19.1` |
 | Gufo | 8080 | `ghcr.io/gufo-org/toolboxes/gufo-runtime:0.41.0` |
 | Strata Engine | 8080 | `ghcr.io/niko1221/strata:0.2.22-rocm-gfx1151` |
+| Open WebUI (chat UI) | 3000 | `ghcr.io/open-webui/open-webui:0.14.0` |
 
 Group IDs on the host: `video: 44`, `render: 990` (may vary per machine).
 
@@ -51,4 +53,4 @@ Group IDs on the host: `video: 44`, `render: 990` (may vary per machine).
 - **Memory monitoring:** use host `free`/`/proc/meminfo` — GTT/TTM (GPU) allocations don't show in `docker stats` (process RSS). `rocm-smi --showmeminfo vram` for the GPU-side view.
 - **Gufo memory grows during use:** context memory is reserved at startup but committed lazily; qwen38-fn settles at ~16 GiB free after conversations (model ≈ 100 GiB of the 120 GiB the OS sees — the 8 GiB UMA carve-out is not in MemTotal) — expected, not a leak (see `local-llm-servers.md`).
 - **Model download from China:** use `hfd` (hf-mirror.com) alias, not `hf` directly.
-- **Docker Compose:** `servers/docker-compose-gufo.yml` + `servers/start-gufo.sh` run ONE gufo model on host :8080 at a time (clients use :58080, DNAT'd to :8080; default: Qwen4-35B-A3B Q8_0; `qwen4 q4` / `qwen38-27b` / `qwen38-fn` / `deepseek-v41` for others) — resolves video/render GIDs dynamically, checks free memory before start, stops any `gufo-*` container first. Single servers still run via `docker run`.
+- **Docker Compose:** `servers/docker-compose-gufo.yml` + `servers/start-gufo.sh` run ONE gufo model on host :8080 at a time (clients use :58080, DNAT'd to :8080; default: Qwen4-35B-A3B Q8_0; `qwen4 q4` / `qwen38-27b` / `qwen38-fn` / `deepseek-v41` for others) — resolves video/render GIDs dynamically, checks free memory before start, stops any `gufo-*` container first. Any model arg also takes `--ui` to start persistent Open WebUI (:3000, container `open-webui` — NOT `gufo-*`, so it survives stop/model switches; `ui-stop` removes it). Single servers still run via `docker run`.

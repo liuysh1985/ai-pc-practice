@@ -268,10 +268,12 @@ docker run --name "hy4-flash-strata" -d --rm \
 
 ```bash
 cd servers
-./start-gufo.sh           # start default (Qwen4-35B-A3B Q8_0) + wait for /health
-./start-gufo.sh status    # docker compose ps
-./start-gufo.sh logs      # follow logs
-./start-gufo.sh stop      # remove the running gufo container
+./start-gufo.sh             # start default (Qwen4-35B-A3B Q8_0) + wait for /health
+./start-gufo.sh qwen4 --ui  # ...plus Open WebUI on :3000 (--ui works with any model)
+./start-gufo.sh status      # docker compose ps
+./start-gufo.sh logs        # follow logs
+./start-gufo.sh stop        # remove the running gufo container
+./start-gufo.sh ui-stop     # remove the Open WebUI container
 ```
 
 Notes:
@@ -283,6 +285,15 @@ Notes:
 - Served on :8080 as `gufo/Qwen4-35B-A3B` and `gufo/qwen3.8-flash-next` (clients reach them via DNAT :58080).
 - **qwen38-27b** is served as `gufo/Qwen3.8-27B`; its `~40 GiB` minimum is an estimate (~16 GiB weights + ~4 GiB dflash2 draft + overhead + cache floor) — confirm the served model ID and the KV budget from the startup log, update the floor after the first measured run (`NEED_GIB=…` overrides).
 - **deepseek-v41**'s `~100 GiB` minimum is an estimate: the 70 GiB expert cache + 12 GiB cache-ram pin **82 GiB** at startup against the ~120 GiB `MemAvailable` this host ever shows, so the floor leaves only ~20 GiB of slack — a stray container or a desktop session will abort the start (`NEED_GIB=…` overrides, `SKIP_MEM_CHECK=1` skips). Update it from the startup log after the first measured run.
+
+### Open WebUI (chat window, `--ui`)
+
+`./start-gufo.sh <model> --ui` additionally starts Open WebUI (`ghcr.io/open-webui/open-webui:0.14.0`, compose profile `webui`) as container `open-webui` on host port **:3000**. Plain CPU workload — no GPU device groups, so it only adds a small RSS next to the model.
+
+- **Persistent by design:** the container is not named `gufo-*`, so `stop` and model switches leave it running; `./start-gufo.sh ui-stop` removes it. First visit to `http://192.168.34.66:3000` creates the admin account.
+- **Model-agnostic:** `OPENAI_API_BASE_URL=http://host.docker.internal:8080/v1` points at whichever model is on :8080 — after switching models, refresh the page and the model selector shows the new model.
+- **Persistence:** `$HOME/LLM_Practice/openweb-ui` → `/app/backend/data` (chats, users, uploads; never mount all of `/app/backend` — that shadows the image's app code). `start-gufo.sh` creates the dir and a one-time signing key `$HOME/LLM_Practice/.openwebui_secret_key` (exported as `WEBUI_SECRET_KEY`, so recreating the container does not log you out).
+- **GFW notes:** `RAG_EMBEDDING_MODEL_AUTO_UPDATE=false` + `ENABLE_VERSION_UPDATE_CHECK=false` stop the startup calls to Hugging Face / update.openwebui.com; `HF_ENDPOINT=https://hf-mirror.com` is the fallback for any model download.
 
 ---
 

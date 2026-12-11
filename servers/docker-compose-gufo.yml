@@ -1,7 +1,7 @@
 # Run ONE gufo-served model at a time on :8080 (host has 128 GB RAM).
 #
-# Four services behind compose profiles; all publish host port 8080, so they
-# must never run simultaneously. opencode clients reach the server via a
+# Four model services behind compose profiles; all publish host port 8080, so
+# they must never run simultaneously. opencode clients reach the server via a
 # host DNAT rule :58080 -> :8080. Use the wrapper, which stops any gufo-*
 # container first and picks the profile:
 #   ./start-gufo.sh           -> Qwen4-35B-A3B Q8_0   (default)
@@ -9,9 +9,19 @@
 #   ./start-gufo.sh qwen38-27b  -> Qwen3.8-27B (UD-Q4_K_XL + dflash2)
 #   ./start-gufo.sh qwen38-fn -> Qwen3.8-Flash-Next
 #   ./start-gufo.sh deepseek-v41  -> DeepSeek v4.1 Flash 1017 (UD-IQ2_XXS + dspark)
+#   ./start-gufo.sh <model> --ui  -> same model + Open WebUI on host :3000
 #
 # Qwen4 quantization is switched via env var (the wrapper exports it):
 #   QWEN4_QUANT=Q8_0|UD-Q4_K_XL
+#
+# Open WebUI (service "open-webui", profile "webui") is a persistent chat UI on
+# host :3000. Its container is NOT named gufo-*, so model switches and stop
+# leave it running — ./start-gufo.sh ui-stop stops it. It talks to whichever
+# model is on host :8080 via host.docker.internal and needs no per-model
+# config. State persists in $HOME/LLM_Practice/openweb-ui mounted at
+# /app/backend/data (never mount all of /app/backend — that would shadow the
+# app code inside the image). WEBUI_SECRET_KEY is exported by the wrapper from
+# $HOME/LLM_Practice/.openwebui_secret_key so recreated containers keep logins.
 #
 # KV cache: no --cache-ram-bytes on the Qwen services — gufo sizes it
 # automatically from the host's available memory. DeepSeek is the exception:
@@ -96,3 +106,25 @@ services:
       --mmproj /models/deepseek-v41-flash-1017/mmproj-BF16.gguf
       --expert-cache-bytes 75161927680
       --cache-ram-bytes 12884901888
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:0.14.0
+    container_name: open-webui
+    profiles: ["webui"]
+    user: "1000:1000"
+    ports:
+      - "3000:8080"   # UI on host :3000; inside the container it listens on 8080
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      # chat against the gufo server currently on host :8080 (model-agnostic)
+      - OPENAI_API_BASE_URL=http://host.docker.internal:8080/v1
+      - OPENAI_API_KEY=not-needed
+      # exported by start-gufo.sh (persisted key = logins survive recreation)
+      - WEBUI_SECRET_KEY=${WEBUI_SECRET_KEY:-}
+      # host is behind the GFW: no startup calls to Hugging Face / openwebui.com
+      - RAG_EMBEDDING_MODEL_AUTO_UPDATE=false
+      - ENABLE_VERSION_UPDATE_CHECK=false
+      - HF_ENDPOINT=https://hf-mirror.com
+    volumes:
+      - ${HOME}/LLM_Practice/openweb-ui:/app/backend/data

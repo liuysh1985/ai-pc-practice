@@ -223,6 +223,28 @@ docker run --name "gufo-deepseek-v41" -d --rm \
   --cache-ram-bytes 12884901888
 ```
 
+### DeepSeek v4.1 Flash 1214
+
+```bash
+docker run --name "gufo-deepseek-v41" -d --rm \
+  -u 1000:1000 \
+  --device /dev/kfd \
+  --device /dev/dri \
+  --group-add 44 --group-add 990 \
+  --ulimit memlock=-1 \
+  -p 8080:8080 \
+  -v $HOME/LLM_Practice/models/deepseek-v41-flash-1214:/models:ro \
+  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.41.0 \
+  gufo serve --host 0.0.0.0 --port 8080 llm \
+  --model /models/UD-IQ2_XXS/DeepSeek-V4.1-Flash-1214-UD-IQ2_XXS-00001-of-00006.gguf \
+  --speculative dspark \
+  --dspark-model /models/DeepSeek-V4.1-Flash-1214-DSpark-draft-Q2K-Q4K.gguf \
+  --context 131072 -j 1 \
+  --mmproj /models/mmproj-BF16.gguf \
+  --expert-cache-bytes 75161927680 \
+  --cache-ram-bytes 12884901888
+```
+
 ---
 
 ## Strata Engine
@@ -264,7 +286,7 @@ docker run --name "hy4-flash-strata" -d --rm \
 | `./start-gufo.sh qwen4 q4` | Qwen4-35B-A3B Q4_K_XL | gufo-runtime:0.41.0 | ~48 GiB |
 | `./start-gufo.sh qwen38-27b` | Qwen3.8-27B (UD-Q4_K_XL + dflash2) | gufo-runtime:0.41.0 | ~40 GiB |
 | `./start-gufo.sh qwen38-fn` | Qwen3.8-Flash-Next | gufo-runtime:0.41.0 | ~88 GiB |
-| `./start-gufo.sh deepseek-v41` | DeepSeek v4.1 Flash 1017 (UD-IQ2_XXS + dspark) | gufo-runtime:0.41.0 | ~100 GiB |
+| `./start-gufo.sh deepseek-v41` | DeepSeek v4.1 Flash 1214 (UD-IQ2_XXS + dspark) | gufo-runtime:0.41.0 | ~100 GiB |
 
 ```bash
 cd servers
@@ -284,7 +306,7 @@ Notes:
 - **qwen38-fn is heavy — and grows after use:** Qwen3.8-Flash-Next (UD-Q4_K_XL + MTP, 128K context × 2 sessions) has an **88 GiB startup floor**. MTP reserves ~27.5 KiB per token of context capacity at startup but only commits pages as conversations touch them, and the lookup/ngram structures build up during use — measured steady state after a conversation is **~16 GiB available** out of the ~120 GiB the OS sees (model footprint ≈ 100 GiB once OS overhead is subtracted). That is expected behavior, not a leak. The script aborts when `MemAvailable` is below 88 GiB; if you need headroom for other workloads on this host, lower `--context` or pin `--cache-ram-bytes` explicitly in the compose file.
 - Served on :8080 as `gufo/Qwen4-35B-A3B` and `gufo/qwen3.8-flash-next` (clients reach them via DNAT :58080).
 - **qwen38-27b** is served as `gufo/Qwen3.8-27B`; its `~40 GiB` minimum is an estimate (~16 GiB weights + ~4 GiB dflash2 draft + overhead + cache floor) — confirm the served model ID and the KV budget from the startup log, update the floor after the first measured run (`NEED_GIB=…` overrides).
-- **deepseek-v41**'s `~100 GiB` minimum is an estimate: the 70 GiB expert cache + 12 GiB cache-ram pin **82 GiB** at startup against the ~120 GiB `MemAvailable` this host ever shows, so the floor leaves only ~20 GiB of slack — a stray container or a desktop session will abort the start (`NEED_GIB=…` overrides, `SKIP_MEM_CHECK=1` skips). Update it from the startup log after the first measured run.
+- **deepseek-v41** (`DeepSeek v4.1 Flash 1214`, served ID to confirm from the startup log) has an estimated `~100 GiB` minimum: the 70 GiB expert cache + 12 GiB cache-ram pin **82 GiB** at startup against the ~120 GiB `MemAvailable` this host ever shows, so the floor leaves only ~20 GiB of slack — a stray container or a desktop session will abort the start (`NEED_GIB=…` overrides, `SKIP_MEM_CHECK=1` skips). Update it from the startup log after the first measured run.
 
 ### Open WebUI (chat window, `--ui`)
 

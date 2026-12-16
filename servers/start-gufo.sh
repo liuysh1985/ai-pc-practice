@@ -31,7 +31,7 @@
 #   ./start-gufo.sh qwen4 q8     start Qwen4-35B-A3B Q8_0
 #   ./start-gufo.sh qwen38-27b   start Qwen3.8-27B (UD-Q4_K_XL + dflash2)
 #   ./start-gufo.sh qwen38-fn    start Qwen3.8-Flash-Next
-#   ./start-gufo.sh deepseek-v41  start DeepSeek v4.1 Flash 1017 (UD-IQ2_XXS + dspark)
+#   ./start-gufo.sh deepseek-v41  start DeepSeek v4.1 Flash 1214 (UD-IQ2_XXS + dspark)
 #   ./start-gufo.sh qwen4 --ui   start default model + Open WebUI on :3000
 #                                (--ui works with any model, any arg order)
 #   ./start-gufo.sh stop         stop the running gufo container
@@ -237,12 +237,12 @@ case "$model" in
     [[ $# -le 1 ]] || die "$model takes no extra arguments (got: ${*:2})"
     profile="deepseek-v41"
     container="gufo-deepseek-v41"
-    opencode_model="gufo/DeepSeek-V4.1-Flash-1017"
+    opencode_model="gufo/DeepSeek-V4.1-Flash-1214"
     need_gib=100  # required free memory floor (expert cache 70 GiB + cache-ram 12 GiB = 82 GiB pinned, + draft/mmproj/overhead)
     require_files \
-      "$MODELS/deepseek-v41-flash-1017/UD-IQ2_XXS/DeepSeek-V4.1-Flash-1017-UD-IQ2_XXS-00001-of-00006.gguf" \
-      "$MODELS/deepseek-v41-flash-1017/DeepSeek-V4.1-Flash-1017-DSpark-draft-Q2K-Q4K.gguf" \
-      "$MODELS/deepseek-v41-flash-1017/mmproj-BF16.gguf"
+      "$MODELS/deepseek-v41-flash-1214/UD-IQ2_XXS/DeepSeek-V4.1-Flash-1214-UD-IQ2_XXS-00001-of-00006.gguf" \
+      "$MODELS/deepseek-v41-flash-1214/DeepSeek-V4.1-Flash-1214-DSpark-draft-Q2K-Q4K.gguf" \
+      "$MODELS/deepseek-v41-flash-1214/mmproj-BF16.gguf"
     ;;
   *)
     die "unknown model '$model' (expected: qwen38-27b, qwen38-fn, qwen4, deepseek-v41, stop, ui-stop, logs, status)"

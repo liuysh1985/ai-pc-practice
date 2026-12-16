@@ -40,7 +40,7 @@ Group IDs on the host: `video: 44`, `render: 990` (may vary per machine).
 | Qwen3.8-Flash-Next (GGUF) | `models/qwen38-flash-next/` | MTP |
 | Qwen3.6-35B-A3B | `models/qwen36-35b-a3b/` | MTP |
 | Inkling 2 Mini | `models/inkling-2-mini/` | dspark |
-| DeepSeek v4.1 Flash 1017 | `models/deepseek-v41-flash-1017/` | dspark |
+| DeepSeek v4.1 Flash 1214 | `models/deepseek-v41-flash-1214/` | dspark |
 | Hy4-Flash-Strata | `models/strata-engine/Hy4-Flash-Strata/` | — |
 | Qwen4-35B-A3B | `models/qwen4-35b-a3b/` | MTP |
 

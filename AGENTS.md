@@ -24,7 +24,7 @@ All servers in `local-llm-servers.md`.
 |--------|------|-------|
 | llama.cpp | 8080 | `ghcr.io/ggml-org/llama.cpp:server-vulkan` |
 | Halogen Flash | 8731 | `ghcr.io/peonist-ai/halogen-flash-server:0.19.1` |
-| Gufo | 8080 | `ghcr.io/gufo-org/toolboxes/gufo-runtime:0.41.0` |
+| Gufo | 8080 | `ghcr.io/gufo-org/toolboxes/gufo-runtime:0.45.0` |
 | Strata Engine | 8080 | `ghcr.io/niko1221/strata:0.2.22-rocm-gfx1151` |
 | Open WebUI (chat UI) | 3000 | `ghcr.io/open-webui/open-webui:0.14.0` |
 

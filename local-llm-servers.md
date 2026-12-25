@@ -99,7 +99,7 @@ docker run --name "halogen-qwen38-fn" -d --rm -p 8731:8731 \
 | | |
 |---|---|
 | **Repo** | https://github.com/gufo-org/gufo |
-| **Image** | `ghcr.io/gufo-org/toolboxes/gufo-runtime:0.41.0` |
+| **Image** | `ghcr.io/gufo-org/toolboxes/gufo-runtime:0.45.0` |
 | **Docs** | https://github.com/gufo-org/gufo/tree/main/docs |
 | **Port** | 8080 |
 
@@ -114,7 +114,7 @@ docker run --name "gufo-qwen38-27b" -d --rm \
   --ulimit memlock=-1 \
   -p 8080:8080 \
   -v $HOME/LLM_Practice/models:/models:ro \
-  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.41.0 \
+  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.45.0 \
   gufo serve --host 0.0.0.0 --port 8080 llm \
   --model /models/qwen38-27b/Qwen3.8-27B-UD-Q4_K_XL.gguf \
   --speculative dflash2 \
@@ -133,12 +133,12 @@ docker run --name "gufo-qwen38-fn" -d --rm \
   --ulimit memlock=-1 \
   -p 8080:8080 \
   -v $HOME/LLM_Practice/models:/models:ro \
-  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.41.0 \
+  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.45.0 \
   gufo serve --host 0.0.0.0 --port 8080 llm \
   --model /models/qwen38-flash-next/UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf \
   --speculative mtp \
   --mtp-model /models/qwen38-flash-next/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf \
-  --context 131072 -j 2
+  --context 262144 -j 2
 ```
 
 ### Qwen4-35B-A3B (with MTP speculative decoding)
@@ -153,7 +153,7 @@ docker run --name "gufo-qwen4-35b-a3b-q4" -d --rm \
   --ulimit memlock=-1 \
   -p 8080:8080 \
   -v $HOME/LLM_Practice/models:/models:ro \
-  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.41.0 \
+  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.45.0 \
   gufo serve --host 0.0.0.0 --port 8080 llm \
   --model /models/qwen4-35b-a3b/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf \
   --speculative mtp \
@@ -171,7 +171,7 @@ docker run --name "gufo-qwen4-35b-a3b-q8" -d --rm \
   --ulimit memlock=-1 \
   -p 8080:8080 \
   -v $HOME/LLM_Practice/models:/models:ro \
-  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.41.0 \
+  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.45.0 \
   gufo serve --host 0.0.0.0 --port 8080 llm \
   --model /models/qwen4-35b-a3b/Q8_0/Qwen4-35B-A3B-Q8_0-00001-of-00002.gguf \
   --speculative mtp \
@@ -234,15 +234,14 @@ docker run --name "gufo-deepseek-v41" -d --rm \
   --ulimit memlock=-1 \
   -p 8080:8080 \
   -v $HOME/LLM_Practice/models/deepseek-v41-flash-1214:/models:ro \
-  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.41.0 \
+  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.45.0 \
   gufo serve --host 0.0.0.0 --port 8080 llm \
   --model /models/UD-IQ2_XXS/DeepSeek-V4.1-Flash-1214-UD-IQ2_XXS-00001-of-00006.gguf \
   --speculative dspark \
   --dspark-model /models/DeepSeek-V4.1-Flash-1214-DSpark-draft-Q2K-Q4K.gguf \
   --context 131072 -j 1 \
   --mmproj /models/mmproj-BF16.gguf \
-  --expert-cache-bytes 75161927680 \
-  --cache-ram-bytes 12884901888
+  --expert-cache-bytes 96636764160
 ```
 
 ---
@@ -282,11 +281,11 @@ docker run --name "hy4-flash-strata" -d --rm \
 
 | Command | Model | Image | Min free memory (at startup) |
 |---------|-------|-------|-----------------|
-| `./start-gufo.sh` | Qwen4-35B-A3B **Q8_0** (default) | gufo-runtime:0.41.0 | ~64 GiB |
-| `./start-gufo.sh qwen4 q4` | Qwen4-35B-A3B Q4_K_XL | gufo-runtime:0.41.0 | ~48 GiB |
-| `./start-gufo.sh qwen38-27b` | Qwen3.8-27B (UD-Q4_K_XL + dflash2) | gufo-runtime:0.41.0 | ~40 GiB |
-| `./start-gufo.sh qwen38-fn` | Qwen3.8-Flash-Next | gufo-runtime:0.41.0 | ~88 GiB |
-| `./start-gufo.sh deepseek-v41` | DeepSeek v4.1 Flash 1214 (UD-IQ2_XXS + dspark) | gufo-runtime:0.41.0 | ~100 GiB |
+| `./start-gufo.sh` | Qwen4-35B-A3B **Q8_0** (default) | gufo-runtime:0.45.0 | ~64 GiB |
+| `./start-gufo.sh qwen4 q4` | Qwen4-35B-A3B Q4_K_XL | gufo-runtime:0.45.0 | ~48 GiB |
+| `./start-gufo.sh qwen38-27b` | Qwen3.8-27B (UD-Q4_K_XL + dflash2) | gufo-runtime:0.45.0 | ~40 GiB |
+| `./start-gufo.sh qwen38-fn` | Qwen3.8-Flash-Next | gufo-runtime:0.45.0 | ~88 GiB |
+| `./start-gufo.sh deepseek-v41` | DeepSeek v4.1 Flash 1214 (UD-IQ2_XXS + dspark) | gufo-runtime:0.45.0 | ~100 GiB |
 
 ```bash
 cd servers
@@ -306,7 +305,7 @@ Notes:
 - **qwen38-fn is heavy — and grows after use:** Qwen3.8-Flash-Next (UD-Q4_K_XL + MTP, 128K context × 2 sessions) has an **88 GiB startup floor**. MTP reserves ~27.5 KiB per token of context capacity at startup but only commits pages as conversations touch them, and the lookup/ngram structures build up during use — measured steady state after a conversation is **~16 GiB available** out of the ~120 GiB the OS sees (model footprint ≈ 100 GiB once OS overhead is subtracted). That is expected behavior, not a leak. The script aborts when `MemAvailable` is below 88 GiB; if you need headroom for other workloads on this host, lower `--context` or pin `--cache-ram-bytes` explicitly in the compose file.
 - Served on :8080 as `gufo/Qwen4-35B-A3B` and `gufo/qwen3.8-flash-next` (clients reach them via DNAT :58080).
 - **qwen38-27b** is served as `gufo/Qwen3.8-27B`; its `~40 GiB` minimum is an estimate (~16 GiB weights + ~4 GiB dflash2 draft + overhead + cache floor) — confirm the served model ID and the KV budget from the startup log, update the floor after the first measured run (`NEED_GIB=…` overrides).
-- **deepseek-v41** (`DeepSeek v4.1 Flash 1214`, served ID to confirm from the startup log) has an estimated `~100 GiB` minimum: the 70 GiB expert cache + 12 GiB cache-ram pin **82 GiB** at startup against the ~120 GiB `MemAvailable` this host ever shows, so the floor leaves only ~20 GiB of slack — a stray container or a desktop session will abort the start (`NEED_GIB=…` overrides, `SKIP_MEM_CHECK=1` skips). Update it from the startup log after the first measured run.
+- **deepseek-v41** (`DeepSeek v4.1 Flash 1214`, served ID to confirm from the startup log) has an estimated `~100 GiB` minimum: the 90 GiB expert cache is pinned at startup against the ~120 GiB `MemAvailable` this host ever shows (no `--cache-ram-bytes` — the KV cache is auto-sized from what remains), so the floor leaves only ~20 GiB of slack for the dspark draft, mmproj and overhead — a stray container or a desktop session will abort the start (`NEED_GIB=…` overrides, `SKIP_MEM_CHECK=1` skips). Update it from the startup log after the first measured run.
 
 ### Open WebUI (chat window, `--ui`)
 

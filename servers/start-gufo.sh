@@ -238,7 +238,7 @@ case "$model" in
     profile="deepseek-v41"
     container="gufo-deepseek-v41"
     opencode_model="gufo/DeepSeek-V4.1-Flash-1214"
-    need_gib=100  # required free memory floor (expert cache 70 GiB + cache-ram 12 GiB = 82 GiB pinned, + draft/mmproj/overhead)
+    need_gib=100  # required free memory floor (expert cache 90 GiB pinned, + draft/mmproj/overhead; KV auto-sized from the remainder — re-confirm from the startup log on the first measured run)
     require_files \
       "$MODELS/deepseek-v41-flash-1214/UD-IQ2_XXS/DeepSeek-V4.1-Flash-1214-UD-IQ2_XXS-00001-of-00006.gguf" \
       "$MODELS/deepseek-v41-flash-1214/DeepSeek-V4.1-Flash-1214-DSpark-draft-Q2K-Q4K.gguf" \

@@ -26,9 +26,9 @@
 # English-centric); the first start downloads it (~2.2 GB) through HF_ENDPOINT
 # into the data dir, later starts fall back to that cache.
 #
-# KV cache: no --cache-ram-bytes on the Qwen services — gufo sizes it
-# automatically from the host's available memory. DeepSeek is the exception:
-# its weights exceed RAM, so expert cache and RAM cache are pinned explicitly.
+# KV cache: no --cache-ram-bytes anywhere — gufo sizes it automatically from
+# the host's available memory. DeepSeek is the only service pinning memory
+# explicitly: its weights exceed RAM, so the expert cache is pinned (90 GiB).
 #
 # VIDEO_GID / RENDER_GID are resolved from the host by the wrapper (group IDs
 # vary per machine) and are REQUIRED here — always start via ./start-gufo.sh.
@@ -51,7 +51,7 @@ x-gufo-common: &gufo-common
 services:
   gufo-qwen38-27b:
     <<: *gufo-common
-    image: ghcr.io/gufo-org/toolboxes/gufo-runtime:0.41.0
+    image: ghcr.io/gufo-org/toolboxes/gufo-runtime:0.45.0
     container_name: gufo-qwen38-27b
     profiles: ["qwen38-27b"]
     ports:
@@ -65,7 +65,7 @@ services:
 
   gufo-qwen38-fn:
     <<: *gufo-common
-    image: ghcr.io/gufo-org/toolboxes/gufo-runtime:0.41.0
+    image: ghcr.io/gufo-org/toolboxes/gufo-runtime:0.45.0
     container_name: gufo-qwen38-fn
     profiles: ["qwen38-fn"]
     ports:
@@ -75,11 +75,11 @@ services:
       --model /models/qwen38-flash-next/UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf
       --speculative mtp
       --mtp-model /models/qwen38-flash-next/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf
-      --context 131072 -j 2
+      --context 262144 -j 2
 
   gufo-qwen4:
     <<: *gufo-common
-    image: ghcr.io/gufo-org/toolboxes/gufo-runtime:0.41.0
+    image: ghcr.io/gufo-org/toolboxes/gufo-runtime:0.45.0
     container_name: gufo-qwen4
     profiles: ["qwen4"]
     ports:
@@ -95,7 +95,7 @@ services:
 
   gufo-deepseek-v41:
     <<: *gufo-common
-    image: ghcr.io/gufo-org/toolboxes/gufo-runtime:0.41.0
+    image: ghcr.io/gufo-org/toolboxes/gufo-runtime:0.45.0
     container_name: gufo-deepseek-v41
     profiles: ["deepseek-v41"]
     ports:
@@ -107,8 +107,7 @@ services:
       --dspark-model /models/deepseek-v41-flash-1214/DeepSeek-V4.1-Flash-1214-DSpark-draft-Q2K-Q4K.gguf
       --context 131072 -j 1
       --mmproj /models/deepseek-v41-flash-1214/mmproj-BF16.gguf
-      --expert-cache-bytes 75161927680
-      --cache-ram-bytes 12884901888
+      --expert-cache-bytes 96636764160
 
   open-webui:
     image: ghcr.io/open-webui/open-webui:0.14.0

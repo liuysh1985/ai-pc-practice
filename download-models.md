@@ -8,13 +8,14 @@
 sudo apt install -y python3-pip python3-venv aria2
 ```
 
-2. Create Python venv and install HuggingFace CLI:
+2. Create Python venv, install HuggingFace CLI and modelscope:
 
 ```bash
 mkdir -p $HOME/LLM_Practice/{scripts,py3-venv}
 python3 -m venv $HOME/LLM_Practice/py3-venv
 source $HOME/LLM_Practice/py3-venv/bin/activate
 pip install -U "huggingface_hub[cli]"  # 2.3.0+
+pip install -U "modelscope"
 alias hf=$HOME/LLM_Practice/py3-venv/bin/hf
 hf version
 ```
@@ -138,4 +139,12 @@ hfd Lucebox/DeepSeek-V4.1-Flash-1214-ROCMFP-GGUF \
   --local-dir $HOME/LLM_Practice/models/deepseek-v41-flash-1214 \
   --include "DeepSeek-V4.1-Flash-1214-DSpark-draft-Q2K-Q4K.gguf" \
   --tool aria2c -x 10
+
+# NemoChonk-Nano-95B-A7B
+modelscope download unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF \
+  --include "UD-Q4_K_XL/*" \
+  --include "mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf" \
+  --include "mmproj-BF16.gguf" \
+  --max-workers 8 \
+  --local-dir $HOME/LLM_Practice/models/nemochonk-nano-95b-a7b/
 ```

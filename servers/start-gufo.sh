@@ -32,6 +32,7 @@
 #   ./start-gufo.sh qwen38-27b   start Qwen3.8-27B (UD-Q4_K_XL + dflash2)
 #   ./start-gufo.sh qwen38-fn    start Qwen3.8-Flash-Next
 #   ./start-gufo.sh deepseek-v41  start DeepSeek v4.1 Flash 1214 (UD-IQ2_XXS + dspark)
+#   ./start-gufo.sh nemochonk-nano  start NemoChonk-Nano-95B-A7B (UD-Q4_K_XL + mtp)
 #   ./start-gufo.sh qwen4 --ui   start default model + Open WebUI on :3000
 #                                (--ui works with any model, any arg order)
 #   ./start-gufo.sh stop         stop the running gufo container
@@ -44,7 +45,7 @@ cd "$(dirname "$0")"
 
 COMPOSE_FILE="docker-compose-gufo.yml"
 # Every compose profile, so logs/status/ps see all services.
-PROFILES=(--profile qwen38-27b --profile qwen38-fn --profile qwen4 --profile deepseek-v41 --profile webui)
+PROFILES=(--profile qwen38-27b --profile qwen38-fn --profile qwen4 --profile deepseek-v41 --profile nemochonk-nano --profile webui)
 PORT=8080   # host port gufo publishes; opencode clients hit :58080 (DNAT -> :8080)
 UI_PORT=3000              # host port Open WebUI publishes (container listens on 8080 inside)
 UI_CONTAINER="open-webui" # deliberately NOT gufo-*: survives stop/model switches
@@ -244,8 +245,19 @@ case "$model" in
       "$MODELS/deepseek-v41-flash-1214/DeepSeek-V4.1-Flash-1214-DSpark-draft-Q2K-Q4K.gguf" \
       "$MODELS/deepseek-v41-flash-1214/mmproj-BF16.gguf"
     ;;
+  nemochonk-nano)
+    [[ $# -le 1 ]] || die "$model takes no extra arguments (got: ${*:2})"
+    profile="nemochonk-nano"
+    container="gufo-nemochonk-nano"
+    opencode_model="gufo/NemoChonk-Nano-95B-A7B"
+    need_gib=80   # estimate: ~57 GiB UD-Q4_K_XL weights + MTP Q8 draft + mmproj + overhead + cache floor (re-confirm from the startup log on the first measured run; NEED_GIB=… overrides)
+    require_files \
+      "$MODELS/nemochonk-nano-95b-a7b/UD-Q4_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00001-of-00002.gguf" \
+      "$MODELS/nemochonk-nano-95b-a7b/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf" \
+      "$MODELS/nemochonk-nano-95b-a7b/mmproj-BF16.gguf"
+    ;;
   *)
-    die "unknown model '$model' (expected: qwen38-27b, qwen38-fn, qwen4, deepseek-v41, stop, ui-stop, logs, status)"
+    die "unknown model '$model' (expected: qwen38-27b, qwen38-fn, qwen4, deepseek-v41, nemochonk-nano, stop, ui-stop, logs, status)"
     ;;
 esac
 

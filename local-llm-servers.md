@@ -244,6 +244,26 @@ docker run --name "gufo-deepseek-v41" -d --rm \
   --expert-cache-bytes 96636764160
 ```
 
+### NemoChonk-Nano-95B-A7B
+
+```bash
+docker run --name "gufo-nemochonk-nano" -d --rm \
+  -u 1000:1000 \
+  --device /dev/kfd \
+  --device /dev/dri \
+  --group-add 44 --group-add 990 \
+  --ulimit memlock=-1 \
+  -p 8080:8080 \
+  -v $HOME/LLM_Practice/models/nemochonk-nano-95b-a7b:/models:ro \
+  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.45.0 \
+  gufo serve --host 0.0.0.0 --port 8080 llm \
+  --model /models/UD-Q4_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00001-of-00002.gguf \
+  --speculative mtp \
+  --mtp-model /models/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf \
+  --mmproj /models/mmproj-BF16.gguf \
+  -j 2
+```
+
 ---
 
 ## Strata Engine
@@ -286,6 +306,7 @@ docker run --name "hy4-flash-strata" -d --rm \
 | `./start-gufo.sh qwen38-27b` | Qwen3.8-27B (UD-Q4_K_XL + dflash2) | gufo-runtime:0.45.0 | ~40 GiB |
 | `./start-gufo.sh qwen38-fn` | Qwen3.8-Flash-Next | gufo-runtime:0.45.0 | ~88 GiB |
 | `./start-gufo.sh deepseek-v41` | DeepSeek v4.1 Flash 1214 (UD-IQ2_XXS + dspark) | gufo-runtime:0.45.0 | ~100 GiB |
+| `./start-gufo.sh nemochonk-nano` | NemoChonk-Nano-95B-A7B (UD-Q4_K_XL + mtp) | gufo-runtime:0.45.0 | ~80 GiB |
 
 ```bash
 cd servers
@@ -306,6 +327,7 @@ Notes:
 - Served on :8080 as `gufo/Qwen4-35B-A3B` and `gufo/qwen3.8-flash-next` (clients reach them via DNAT :58080).
 - **qwen38-27b** is served as `gufo/Qwen3.8-27B`; its `~40 GiB` minimum is an estimate (~16 GiB weights + ~4 GiB dflash2 draft + overhead + cache floor) — confirm the served model ID and the KV budget from the startup log, update the floor after the first measured run (`NEED_GIB=…` overrides).
 - **deepseek-v41** (`DeepSeek v4.1 Flash 1214`, served ID to confirm from the startup log) has an estimated `~100 GiB` minimum: the 90 GiB expert cache is pinned at startup against the ~120 GiB `MemAvailable` this host ever shows (no `--cache-ram-bytes` — the KV cache is auto-sized from what remains), so the floor leaves only ~20 GiB of slack for the dspark draft, mmproj and overhead — a stray container or a desktop session will abort the start (`NEED_GIB=…` overrides, `SKIP_MEM_CHECK=1` skips). Update it from the startup log after the first measured run.
+- **nemochonk-nano** (`NemoChonk-Nano-95B-A7B`, served ID to confirm from the startup log) has an estimated `~80 GiB` minimum (~57 GiB UD-Q4_K_XL weights + MTP Q8 draft + mmproj + overhead + cache floor) — update it from the startup log after the first measured run (`NEED_GIB=…` overrides).
 
 ### Open WebUI (chat window, `--ui`)
 

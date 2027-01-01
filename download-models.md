@@ -40,6 +40,7 @@ alias hfd=$HOME/LLM_Practice/scripts/hfd.sh
 | DeepSeek v4.1 Flash 1214 | `unsloth/DeepSeek-V4.1-Flash-1214-GGUF` (draft: `Lucebox/DeepSeek-V4.1-Flash-1214-ROCMFP-GGUF`) | `models/deepseek-v41-flash-1214/` |
 | Hy4-Flash-Strata | `strata-engine/Hy4-Flash-Strata` | `models/strata-engine/Hy4-Flash-Strata/` |
 | Qwen4-35B-A3B | `unsloth/Qwen4-35B-A3B-GGUF` | `models/qwen4-35b-a3b/` |
+| Qwen-Image-2.1-Turbo | `Qwen/Qwen-Image-2.1-Turbo` | `models/qwen-image-2.1-turbo/` |
 
 ## Download Commands
 
@@ -101,14 +102,6 @@ hfd unsloth/Inkling-2-Mini-GGUF \
   --local-dir $HOME/LLM_Practice/models/inkling-2-mini \
   --tool aria2c -x 10
 
-# Hy4-Flash-Strata
-hfd strata-engine/Hy4-Flash-Strata \
-  --local-dir $HOME/LLM_Practice/models/strata-engine/Hy4-Flash-Strata \
-  --include "Hy4-Flash-Engram-Q8.strata" \
-  --include "Hy4-Flash-SQ-96.strata" \
-  --include "Hy4-Flash-Vision.strata" \
-  --tool aria2c -x 10
-
 # Qwen4-35B-A3B
 hfd unsloth/Qwen4-35B-A3B-GGUF \
   --local-dir $HOME/LLM_Practice/models/qwen4-35b-a3b \
@@ -147,4 +140,11 @@ modelscope download unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF \
   --include "mmproj-BF16.gguf" \
   --max-workers 8 \
   --local-dir $HOME/LLM_Practice/models/nemochonk-nano-95b-a7b/
+
+# Qwen-Image-2.1-Turbo
+hfd Qwen/Qwen-Image-2.1-Turbo \
+  --local-dir $HOME/LLM_Practice/models/qwen-image-2.1-turbo \
+  --exclude "assets/*" \
+  --exclude ".gitattributes" \
+  --tool aria2c -x 10
 ```

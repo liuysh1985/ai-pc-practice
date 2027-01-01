@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Start ONE gufo-served model on :8080 (the host has 128 GB RAM, so models
-# run one at a time). opencode clients keep using :58080, which is DNAT'd
-# to :8080 on this host.
+# Start one Gufo LLM on :8080; --enable-image also starts Qwen Image on :8081.
+# LLM models run one at a time. opencode clients keep using :58080, which is
+# DNAT'd to :8080 on this host.
 #
 # Starting a model first stops any container named gufo-* (including older
 # manual docker-run containers such as gufo-qwen38-27b).
 # Containers that are NOT named gufo-* are never touched; if one of them
-# holds :8080 the script exits with an error instead.
+# holds :8080 or :8081 the script exits with an error instead.
 #
 # The video/render group IDs are resolved from the host (getent) and passed
 # to compose as VIDEO_GID/RENDER_GID — they vary per machine.
@@ -25,6 +25,10 @@
 # Starting with --ui raises the memory floor by UI_NEED_GIB (6 GiB — unmeasured
 # estimate for the UI process + the bge-m3 embedding model's RSS).
 #
+# Qwen Image (--enable-image): also start gufo-qwen-image on host :8081
+# (container :8080). It is a gufo-* container, so stop/model switches remove
+# it too. IMAGE_NEED_GIB is the provided 35 GiB requirement.
+#
 # Usage:
 #   ./start-gufo.sh              start Qwen4-35B-A3B Q8_0 (default)
 #   ./start-gufo.sh qwen4 q4     start Qwen4-35B-A3B Q4_K_XL
@@ -33,6 +37,9 @@
 #   ./start-gufo.sh qwen38-fn    start Qwen3.8-Flash-Next
 #   ./start-gufo.sh deepseek-v41  start DeepSeek v4.1 Flash 1214 (UD-IQ2_XXS + dspark)
 #   ./start-gufo.sh nemochonk-nano  start NemoChonk-Nano-95B-A7B (UD-Q4_K_XL + mtp)
+#   ./start-gufo.sh qwen4 --enable-image
+#                                start default model + Qwen Image on :8081
+#                                (--enable-image works with any model, any arg order)
 #   ./start-gufo.sh qwen4 --ui   start default model + Open WebUI on :3000
 #                                (--ui works with any model, any arg order)
 #   ./start-gufo.sh stop         stop the running gufo container
@@ -45,8 +52,12 @@ cd "$(dirname "$0")"
 
 COMPOSE_FILE="docker-compose-gufo.yml"
 # Every compose profile, so logs/status/ps see all services.
-PROFILES=(--profile qwen38-27b --profile qwen38-fn --profile qwen4 --profile deepseek-v41 --profile nemochonk-nano --profile webui)
+PROFILES=(--profile qwen38-27b --profile qwen38-fn --profile qwen4 --profile deepseek-v41 --profile nemochonk-nano --profile qwen-image --profile webui)
 PORT=8080   # host port gufo publishes; opencode clients hit :58080 (DNAT -> :8080)
+IMAGE_PORT=8081           # host port for optional Qwen Image (container listens on 8080)
+IMAGE_CONTAINER="gufo-qwen-image"
+IMAGE_PROFILE="qwen-image"
+IMAGE_NEED_GIB=35         # required free memory for Qwen Image
 UI_PORT=3000              # host port Open WebUI publishes (container listens on 8080 inside)
 UI_CONTAINER="open-webui" # deliberately NOT gufo-*: survives stop/model switches
 UI_NEED_GIB=6             # extra free-memory floor with --ui (UI + bge-m3 RSS; unmeasured)
@@ -72,12 +83,12 @@ stop_gufo() {
   sleep 3
 }
 
-# Refuse to start if a non-gufo container still holds the port.
+# Refuse to start if a non-gufo container still holds the requested port.
 check_port_free() {
-  local owner
-  owner=$(docker ps --filter "publish=$PORT" --format '{{.Names}}')
+  local port=$1 owner
+  owner=$(docker ps --filter "publish=$port" --format '{{.Names}}')
   [[ -z "$owner" ]] && return 0
-  die "port $PORT is still held by '$owner' (not a gufo-* container — stop it manually)"
+  die "port $port is still held by '$owner' (not a gufo-* container — stop it manually)"
 }
 
 require_files() {
@@ -151,14 +162,16 @@ prepare_ui() {
   fi
 }
 
-# Strip the --ui flag from anywhere in the arguments; the model/quant parsing
-# below only sees the remaining positional args (qwen4 --ui == --ui qwen4).
+# Strip --ui and --enable-image from anywhere in the arguments; the model/quant
+# parsing below only sees the remaining positional args (any flag order works).
 with_ui=0
+with_image=0
 _args=()
 for _a in "$@"; do
   case "$_a" in
-    --ui) with_ui=1 ;;
-    *)    _args+=("$_a") ;;
+    --ui)           with_ui=1 ;;
+    --enable-image) with_image=1 ;;
+    *)              _args+=("$_a") ;;
   esac
 done
 set -- ${_args[@]+"${_args[@]}"}
@@ -250,7 +263,7 @@ case "$model" in
     profile="nemochonk-nano"
     container="gufo-nemochonk-nano"
     opencode_model="gufo/NemoChonk-Nano-95B-A7B"
-    need_gib=80   # estimate: ~57 GiB UD-Q4_K_XL weights + MTP Q8 draft + mmproj + overhead + cache floor (re-confirm from the startup log on the first measured run; NEED_GIB=… overrides)
+    need_gib=80   # required free memory; 115 GiB with --enable-image, 121 GiB with --ui too
     require_files \
       "$MODELS/nemochonk-nano-95b-a7b/UD-Q4_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00001-of-00002.gguf" \
       "$MODELS/nemochonk-nano-95b-a7b/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf" \
@@ -261,8 +274,17 @@ case "$model" in
     ;;
 esac
 
+if (( with_image )); then
+  require_files "$MODELS/qwen-image-2.1-turbo/model_index.json"
+fi
+
 stop_gufo
-check_port_free
+check_port_free "$PORT"
+if (( with_image )); then
+  check_port_free "$IMAGE_PORT"
+  # Include the required image memory in the combined startup floor.
+  need_gib=$((need_gib + IMAGE_NEED_GIB))
+fi
 if (( with_ui )); then
   prepare_ui
   # UI + bge-m3 embedding model add a few GiB of RSS (unmeasured)
@@ -271,26 +293,30 @@ fi
 check_memory "$need_gib"
 
 up_profiles=(--profile "$profile")
+if (( with_image )); then up_profiles+=(--profile "$IMAGE_PROFILE"); fi
 if (( with_ui )); then up_profiles+=(--profile webui); fi
 
 echo "Starting $container on :$PORT (model load can take a few minutes)..."
+if (( with_image )); then
+  echo "Starting $IMAGE_CONTAINER on :$IMAGE_PORT..."
+fi
 compose "${up_profiles[@]}" up -d
 
 wait_ready() {
-  local i state
-  for i in $(seq 1 180); do   # up to 15 min — Qwen4 with 1M context loads slowly
-    if curl -fsS -o /dev/null --max-time 2 "http://localhost:$PORT/health" 2>/dev/null; then
-      echo "  ✓ $container ready on :$PORT"
+  local target_container=${1:-$container} target_port=${2:-$PORT} i state
+  for i in $(seq 1 180); do   # up to 15 min — model load can take a few minutes
+    if curl -fsS -o /dev/null --max-time 2 "http://localhost:$target_port/health" 2>/dev/null; then
+      echo "  ✓ $target_container ready on :$target_port"
       return 0
     fi
-    state=$(docker inspect -f '{{.State.Status}}' "$container" 2>/dev/null || true)
+    state=$(docker inspect -f '{{.State.Status}}' "$target_container" 2>/dev/null || true)
     if [[ "$state" == "exited" || "$state" == "dead" ]]; then
-      echo "  ✗ $container $state — check: $0 logs" >&2
+      echo "  ✗ $target_container $state — check: $0 logs" >&2
       return 1
     fi
     sleep 5
   done
-  echo "  ! $container not answering /health after 15 min — check: $0 logs" >&2
+  echo "  ! $target_container not answering /health on :$target_port after 15 min — check: $0 logs" >&2
   return 1
 }
 
@@ -309,6 +335,9 @@ wait_ui() {
 
 rc=0
 wait_ready || rc=1
+if (( with_image )) && [[ $rc -eq 0 ]]; then
+  wait_ready "$IMAGE_CONTAINER" "$IMAGE_PORT" || rc=1
+fi
 if (( with_ui )) && [[ $rc -eq 0 ]]; then
   wait_ui || rc=1
 fi
@@ -322,6 +351,9 @@ if [[ $rc -eq 0 ]]; then
   echo "Model up:"
   echo "  http://$host:$PORT"
   echo "  opencode model: $opencode_model (client URL uses DNAT :58080 -> :$PORT)"
+  if (( with_image )); then
+    echo "  Qwen Image: http://$host:$IMAGE_PORT"
+  fi
   if (( with_ui )); then
     echo "Open WebUI: http://$host:$UI_PORT (talks to the model currently on :$PORT;"
     echo "  refresh the page after switching models; stop it with: $0 ui-stop)"

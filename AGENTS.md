@@ -24,7 +24,8 @@ All servers in `local-llm-servers.md`.
 |--------|------|-------|
 | llama.cpp | 8080 | `ghcr.io/ggml-org/llama.cpp:server-vulkan` |
 | Halogen Flash | 8731 | `ghcr.io/peonist-ai/halogen-flash-server:0.19.1` |
-| Gufo | 8080 | `ghcr.io/gufo-org/toolboxes/gufo-runtime:0.45.0` |
+| Gufo | 8080 | `ghcr.io/gufo-org/toolboxes/gufo-runtime:0.46.0` |
+| Gufo Image | 8081 | `ghcr.io/gufo-org/toolboxes/gufo-runtime:0.46.0` |
 | Strata Engine | 8080 | `ghcr.io/niko1221/strata:0.2.22-rocm-gfx1151` |
 | Open WebUI (chat UI) | 3000 | `ghcr.io/open-webui/open-webui:0.14.0` |
 
@@ -44,6 +45,7 @@ Group IDs on the host: `video: 44`, `render: 990` (may vary per machine).
 | Hy4-Flash-Strata | `models/strata-engine/Hy4-Flash-Strata/` | — |
 | Qwen4-35B-A3B | `models/qwen4-35b-a3b/` | MTP |
 | NemoChonk-Nano-95B-A7B | `models/nemochonk-nano-95b-a7b/` | MTP |
+| Qwen-Image-2.1-Turbo | `models/qwen-image-2.1-turbo/` | — |
 
 ## Common gotchas
 
@@ -54,4 +56,4 @@ Group IDs on the host: `video: 44`, `render: 990` (may vary per machine).
 - **Memory monitoring:** use host `free`/`/proc/meminfo` — GTT/TTM (GPU) allocations don't show in `docker stats` (process RSS). `rocm-smi --showmeminfo vram` for the GPU-side view.
 - **Gufo memory grows during use:** context memory is reserved at startup but committed lazily; qwen38-fn settles at ~16 GiB free after conversations (model ≈ 100 GiB of the 120 GiB the OS sees — the 8 GiB UMA carve-out is not in MemTotal) — expected, not a leak (see `local-llm-servers.md`).
 - **Model download from China:** use `hfd` (hf-mirror.com) alias, not `hf` directly.
-- **Docker Compose:** `servers/docker-compose-gufo.yml` + `servers/start-gufo.sh` run ONE gufo model on host :8080 at a time (clients use :58080, DNAT'd to :8080; default: Qwen4-35B-A3B Q8_0; `qwen4 q4` / `qwen38-27b` / `qwen38-fn` / `deepseek-v41` / `nemochonk-nano` for others) — resolves video/render GIDs dynamically, checks free memory before start, stops any `gufo-*` container first. Any model arg also takes `--ui` to start persistent Open WebUI (:3000, container `open-webui` — NOT `gufo-*`, so it survives stop/model switches; `ui-stop` removes it). Single servers still run via `docker run`.
+- **Docker Compose:** `servers/docker-compose-gufo.yml` + `servers/start-gufo.sh` run one Gufo LLM on host :8080 at a time (clients use :58080, DNAT'd to :8080; default: Qwen4-35B-A3B Q8_0; `qwen4 q4` / `qwen38-27b` / `qwen38-fn` / `deepseek-v41` / `nemochonk-nano` for others). Any model arg also takes `--enable-image` to start Qwen Image on host :8081 (container :8080), and `--ui` to start persistent Open WebUI (:3000, container `open-webui` — NOT `gufo-*`, so it survives stop/model switches; `ui-stop` removes it). The wrapper resolves video/render GIDs dynamically, checks free memory before start (including the optional image), and stops any `gufo-*` container first, including `gufo-qwen-image` on stop/model switches. Single servers still run via `docker run`.

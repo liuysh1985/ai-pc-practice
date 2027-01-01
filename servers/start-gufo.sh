@@ -36,7 +36,7 @@
 #   ./start-gufo.sh qwen38-27b   start Qwen3.8-27B (UD-Q4_K_XL + dflash2)
 #   ./start-gufo.sh qwen38-fn    start Qwen3.8-Flash-Next
 #   ./start-gufo.sh deepseek-v41  start DeepSeek v4.1 Flash 1214 (UD-IQ2_XXS + dspark)
-#   ./start-gufo.sh nemochonk-nano  start NemoChonk-Nano-95B-A7B (UD-Q4_K_XL + mtp)
+#   ./start-gufo.sh nemochonk-nano  start NemoChonk-Nano-95B-A7B (UD-Q4_K_XL)
 #   ./start-gufo.sh qwen4 --enable-image
 #                                start default model + Qwen Image on :8081
 #                                (--enable-image works with any model, any arg order)
@@ -231,11 +231,11 @@ case "$model" in
     case "${2:-q8}" in
       q4)
         export QWEN4_QUANT="UD-Q4_K_XL"
-        need_gib=48   # min free: weights + MTP draft + overhead + cache floor
+        need_gib=48   # min free: weights + overhead + cache floor; re-measure without MTP
         ;;
       q8)
         export QWEN4_QUANT="Q8_0"
-        need_gib=64   # min free: weights + MTP draft + overhead + cache floor
+        need_gib=64   # min free: weights + overhead + cache floor; re-measure without MTP
         ;;
       *)  die "unknown quantization '${2}' for qwen4 (expected q4 or q8)" ;;
     esac
@@ -244,7 +244,6 @@ case "$model" in
     opencode_model="gufo/Qwen4-35B-A3B"
     require_files \
       "$MODELS/qwen4-35b-a3b/$QWEN4_QUANT/Qwen4-35B-A3B-$QWEN4_QUANT-00001-of-00002.gguf" \
-      "$MODELS/qwen4-35b-a3b/MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf" \
       "$MODELS/qwen4-35b-a3b/mmproj-BF16.gguf"
     ;;
   deepseek-v41)
@@ -263,10 +262,9 @@ case "$model" in
     profile="nemochonk-nano"
     container="gufo-nemochonk-nano"
     opencode_model="gufo/NemoChonk-Nano-95B-A7B"
-    need_gib=80   # required free memory; 115 GiB with --enable-image, 121 GiB with --ui too
+    need_gib=75   # required free memory; 110 GiB with --enable-image, 116 GiB with --ui too
     require_files \
       "$MODELS/nemochonk-nano-95b-a7b/UD-Q4_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00001-of-00002.gguf" \
-      "$MODELS/nemochonk-nano-95b-a7b/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf" \
       "$MODELS/nemochonk-nano-95b-a7b/mmproj-BF16.gguf"
     ;;
   *)

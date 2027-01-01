@@ -82,8 +82,10 @@ Alternatively, seed the host directories from the image and then run via compose
   (`GPU_MAX_HW_QUEUES=1`, `TORCH_CUDNN_ENABLED=0`, `HIP_LAUNCH_BLOCKING=1`)
   and recreate the container.
 - **Memory pressure** — `mem_limit: 112g` / `memswap_limit: 112g` in
-  `docker-compose.yml` (~128 GB GTT headroom, no swap). `--highvram` is set in
-  the image `CMD` and the compose `command`.
+  `docker-compose.yml` (no swap). These are container limits; the host GTT limit
+  is configured separately in `system-setup.md` (~115 GiB with the current
+  `pages_limit`). Re-check the container limit after changing GTT. `--highvram`
+  is set in the image `CMD` and the compose `command`.
 
 ## Notes
 

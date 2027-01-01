@@ -43,17 +43,17 @@ Group IDs on the host: `video: 44`, `render: 990` (may vary per machine).
 | Inkling 2 Mini | `models/inkling-2-mini/` | dspark |
 | DeepSeek v4.1 Flash 1214 | `models/deepseek-v41-flash-1214/` | dspark |
 | Hy4-Flash-Strata | `models/strata-engine/Hy4-Flash-Strata/` | — |
-| Qwen4-35B-A3B | `models/qwen4-35b-a3b/` | MTP |
-| NemoChonk-Nano-95B-A7B | `models/nemochonk-nano-95b-a7b/` | MTP |
+| Qwen4-35B-A3B | `models/qwen4-35b-a3b/` | — |
+| NemoChonk-Nano-95B-A7B | `models/nemochonk-nano-95b-a7b/` | — |
 | Qwen-Image-2.1-Turbo | `models/qwen-image-2.1-turbo/` | — |
 
 ## Common gotchas
 
 - **`local-llm-servers.md` is a run log, not duplication:** every model there records the manual `docker run` used while testing it. Do not delete those blocks once a model is promoted — compose is the live config, the doc is the record. Promoted models are the ones with a profile in `servers/docker-compose-gufo.yml`; the rest (e.g. Inkling 2 Mini) are manual-only. When a promoted model's flags change, update the compose service and its doc block in the same commit.
-- **VRAM/GTT setup** is non-trivial: 8GB UMA in BIOS + `ttm.pages_limit=28835840` kernel param. See `system-setup.md`.
+- **VRAM/GTT setup** is non-trivial: 1GB UMA in BIOS + `ttm.pages_limit=30146560` kernel param. See `system-setup.md`.
 - **Desktop disabled by default** (`multi-user.target`). Start with `sudo systemctl start gdm3`.
 - **Docker needs device access:** `--device /dev/kfd --device /dev/dri --group-add 44 --group-add 990 --ulimit memlock=-1`.
 - **Memory monitoring:** use host `free`/`/proc/meminfo` — GTT/TTM (GPU) allocations don't show in `docker stats` (process RSS). `rocm-smi --showmeminfo vram` for the GPU-side view.
-- **Gufo memory grows during use:** context memory is reserved at startup but committed lazily; qwen38-fn settles at ~16 GiB free after conversations (model ≈ 100 GiB of the 120 GiB the OS sees — the 8 GiB UMA carve-out is not in MemTotal) — expected, not a leak (see `local-llm-servers.md`).
+- **Gufo memory grows during use:** context memory is reserved at startup but committed lazily; qwen38-fn memory growth is expected, not a leak. The earlier ~16 GiB free / ~100 GiB footprint measurements predate the current 1 GiB UMA / 115 GiB GTT setup; re-measure on the host (see `local-llm-servers.md`).
 - **Model download from China:** use `hfd` (hf-mirror.com) alias, not `hf` directly.
 - **Docker Compose:** `servers/docker-compose-gufo.yml` + `servers/start-gufo.sh` run one Gufo LLM on host :8080 at a time (clients use :58080, DNAT'd to :8080; default: Qwen4-35B-A3B Q8_0; `qwen4 q4` / `qwen38-27b` / `qwen38-fn` / `deepseek-v41` / `nemochonk-nano` for others). Any model arg also takes `--enable-image` to start Qwen Image on host :8081 (container :8080), and `--ui` to start persistent Open WebUI (:3000, container `open-webui` — NOT `gufo-*`, so it survives stop/model switches; `ui-stop` removes it). The wrapper resolves video/render GIDs dynamically, checks free memory before start (including the optional image), and stops any `gufo-*` container first, including `gufo-qwen-image` on stop/model switches. Single servers still run via `docker run`.

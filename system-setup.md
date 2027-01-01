@@ -29,7 +29,7 @@ newgrp docker
 
 ## Configure VRAM and GTT
 
-1. Set UMA to 8GB in BIOS.
+1. Set UMA to 1GB in BIOS.
 
 2. Set kernel memory parameters:
 
@@ -50,18 +50,19 @@ cat <<EOF | sudo tee /etc/security/limits.d/99-memlock.conf
 EOF
 ```
 
-4. Configure GTT table (~110GB for GPU, ~10GB reserved for OS):
+4. Configure GTT table (~115 GiB for GPU; ~12 GiB remains for OS by the 128 GiB / 1 GiB UMA calculation — verify after reboot):
 
 ```bash
 cat <<EOF | sudo tee /etc/modprobe.d/amdgpu-strix.conf
-options ttm pages_limit=28835840
-options ttm page_pool_size=28835840
-options amdttm pages_limit=28835840
-options amdttm page_pool_size=28835840
+options ttm pages_limit=30146560
+options ttm page_pool_size=30146560
+options amdttm pages_limit=30146560
+options amdttm page_pool_size=30146560
 EOF
 
-# Append kernel parameters to GRUB_CMDLINE_LINUX_DEFAULT
-sudo sed -i 's/GRUB_CMDLINE_LINUX_DEFAULT="/&ttm.pages_limit=28835840 ttm.page_pool_size=28835840 amdttm.pages_limit=28835840 amdttm.page_pool_size=28835840 /' /etc/default/grub
+# Append current kernel parameters to GRUB_CMDLINE_LINUX_DEFAULT.
+# If upgrading from 28835840, remove old TTM entries first to avoid duplicates.
+sudo sed -i 's/GRUB_CMDLINE_LINUX_DEFAULT="/&ttm.pages_limit=30146560 ttm.page_pool_size=30146560 amdttm.pages_limit=30146560 amdttm.page_pool_size=30146560 /' /etc/default/grub
 
 sudo update-grub
 sudo update-initramfs -u -k all

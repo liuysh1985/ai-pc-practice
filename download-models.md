@@ -105,21 +105,9 @@ hfd unsloth/Inkling-2-Mini-GGUF \
 # Qwen4-35B-A3B
 hfd unsloth/Qwen4-35B-A3B-GGUF \
   --local-dir $HOME/LLM_Practice/models/qwen4-35b-a3b \
-  --include "MTP/*" \
   --include "UD-Q4_K_XL/*" \
   --include "Q8_0/*" \
   --include "mmproj-BF16.gguf" \
-  --tool aria2c -x 10
-
-# Deepseek-v4.1-Flash-1017, weight, ngram and draft
-hfd unsloth/DeepSeek-V4.1-Flash-1017-GGUF \
-  --local-dir $HOME/LLM_Practice/models/deepseek-v41-flash-1017 \
-  --include "mmproj-BF16.gguf" \
-  --include "UD-IQ2_XXS/*" \
-  --tool aria2c -x 10
-hfd Lucebox/DeepSeek-V4.1-Flash-1017-ROCMFP-GGUF \
-  --local-dir $HOME/LLM_Practice/models/deepseek-v41-flash-1017 \
-  --include "DeepSeek-V4.1-Flash-1017-DSpark-draft-Q2K-Q4K.gguf" \
   --tool aria2c -x 10
 
 # Deepseek-v4.1-Flash-1214, weight, ngram and draft
@@ -136,7 +124,6 @@ hfd Lucebox/DeepSeek-V4.1-Flash-1214-ROCMFP-GGUF \
 # NemoChonk-Nano-95B-A7B
 modelscope download unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF \
   --include "UD-Q4_K_XL/*" \
-  --include "mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf" \
   --include "mmproj-BF16.gguf" \
   --max-workers 8 \
   --local-dir $HOME/LLM_Practice/models/nemochonk-nano-95b-a7b/

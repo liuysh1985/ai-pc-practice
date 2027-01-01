@@ -54,7 +54,6 @@ docker run --name "llama-qwen4-35b-a3b" -d --rm \
   ghcr.io/ggml-org/llama.cpp:server-vulkan \
   -m /models/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf \
   --ple /models/engram/Qwen4-35B-A3B-engram-IQ4_NL.gguf_file \
-  -md /models/MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf \
   --alias Qwen4-35B-A3B \
   --reasoning-budget 0 \
   -ngld 99 -ngl 99 \
@@ -62,8 +61,6 @@ docker run --name "llama-qwen4-35b-a3b" -d --rm \
   -c 1048576 -np 2 \
   -b 4096 -ub 1024 \
   -ctk q8_0 -ctv q8_0 \
-  --spec-type draft-mtp \
-  --spec-draft-n-max 2 \
   --temp 0.7 --top-p 0.95 --top-k 20 --min-p 0.0 \
   --host 0.0.0.0 --port 8080
 ```
@@ -141,7 +138,7 @@ docker run --name "gufo-qwen38-fn" -d --rm \
   --context 262144 -j 2
 ```
 
-### Qwen4-35B-A3B (with MTP speculative decoding)
+### Qwen4-35B-A3B
 
 ```bash
 # UD-Q4_K_Xl
@@ -156,8 +153,6 @@ docker run --name "gufo-qwen4-35b-a3b-q4" -d --rm \
   ghcr.io/gufo-org/toolboxes/gufo-runtime:0.46.0 \
   gufo serve --host 0.0.0.0 --port 8080 llm \
   --model /models/qwen4-35b-a3b/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf \
-  --speculative mtp \
-  --mtp-model /models/qwen4-35b-a3b/MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf \
   --context 1048576 \
   --mmproj /models/qwen4-35b-a3b/mmproj-BF16.gguf \
   -j 2
@@ -174,8 +169,6 @@ docker run --name "gufo-qwen4-35b-a3b-q8" -d --rm \
   ghcr.io/gufo-org/toolboxes/gufo-runtime:0.46.0 \
   gufo serve --host 0.0.0.0 --port 8080 llm \
   --model /models/qwen4-35b-a3b/Q8_0/Qwen4-35B-A3B-Q8_0-00001-of-00002.gguf \
-  --speculative mtp \
-  --mtp-model /models/qwen4-35b-a3b/MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf \
   --context 1048576 \
   --mmproj /models/qwen4-35b-a3b/mmproj-BF16.gguf \
   -j 2
@@ -201,28 +194,6 @@ docker run --name "inkling-2-mini" -d --rm \
   --cache-ram-bytes 17179869184
 ```
 
-### DeepSeek v4.1 Flash 1017
-
-```bash
-docker run --name "gufo-deepseek-v41" -d --rm \
-  -u 1000:1000 \
-  --device /dev/kfd \
-  --device /dev/dri \
-  --group-add 44 --group-add 990 \
-  --ulimit memlock=-1 \
-  -p 8080:8080 \
-  -v $HOME/LLM_Practice/models/deepseek-v41-flash-1017:/models:ro \
-  ghcr.io/gufo-org/toolboxes/gufo-runtime:0.41.0 \
-  gufo serve --host 0.0.0.0 --port 8080 llm \
-  --model /models/UD-IQ2_XXS/DeepSeek-V4.1-Flash-1017-UD-IQ2_XXS-00001-of-00006.gguf \
-  --speculative dspark \
-  --dspark-model /models/DeepSeek-V4.1-Flash-1017-DSpark-draft-Q2K-Q4K.gguf \
-  --context 131072 -j 1 \
-  --mmproj /models/mmproj-BF16.gguf \
-  --expert-cache-bytes 75161927680 \
-  --cache-ram-bytes 12884901888
-```
-
 ### DeepSeek v4.1 Flash 1214
 
 ```bash
@@ -239,7 +210,7 @@ docker run --name "gufo-deepseek-v41" -d --rm \
   --model /models/UD-IQ2_XXS/DeepSeek-V4.1-Flash-1214-UD-IQ2_XXS-00001-of-00006.gguf \
   --speculative dspark \
   --dspark-model /models/DeepSeek-V4.1-Flash-1214-DSpark-draft-Q2K-Q4K.gguf \
-  --context 131072 -j 1 \
+  --context 262144 -j 1 \
   --mmproj /models/mmproj-BF16.gguf \
   --expert-cache-bytes 96636764160
 ```
@@ -258,10 +229,8 @@ docker run --name "gufo-nemochonk-nano" -d --rm \
   ghcr.io/gufo-org/toolboxes/gufo-runtime:0.46.0 \
   gufo serve --host 0.0.0.0 --port 8080 llm \
   --model /models/UD-Q4_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00001-of-00002.gguf \
-  --speculative mtp \
-  --mtp-model /models/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf \
   --mmproj /models/mmproj-BF16.gguf \
-  -j 2
+  --context 524288 -j 2
 ```
 
 ### Qwen Image 2.1 Turbo
@@ -306,7 +275,7 @@ docker run --name "gufo-qwen-image" -d --rm \
 | `./start-gufo.sh qwen38-27b` | Qwen3.8-27B (UD-Q4_K_XL + dflash2) | gufo-runtime:0.46.0 | ~40 GiB |
 | `./start-gufo.sh qwen38-fn` | Qwen3.8-Flash-Next | gufo-runtime:0.46.0 | ~88 GiB |
 | `./start-gufo.sh deepseek-v41` | DeepSeek v4.1 Flash 1214 (UD-IQ2_XXS + dspark) | gufo-runtime:0.46.0 | ~100 GiB |
-| `./start-gufo.sh nemochonk-nano` | NemoChonk-Nano-95B-A7B (UD-Q4_K_XL + mtp) | gufo-runtime:0.46.0 | 80 GiB |
+| `./start-gufo.sh nemochonk-nano` | NemoChonk-Nano-95B-A7B (UD-Q4_K_XL) | gufo-runtime:0.46.0 | 75 GiB |
 
 ```bash
 cd servers
@@ -323,13 +292,14 @@ Notes:
 - Only containers named `gufo-*` are stopped automatically, including `gufo-qwen-image`; if another container holds :8080 or :8081 the script exits with an error instead of killing it.
 - The `video`/`render` group IDs are resolved dynamically (`getent group`) and passed to compose, so it also works on hosts where the GIDs differ from 44/990.
 - No `--cache-ram-bytes` on any service: gufo sizes the KV cache automatically from the host's available memory (by default it takes half of what is free at model load, up to 32 GiB — on a tight host it settles much lower; the startup log reports the budget). Before starting, `MemAvailable` from `/proc/meminfo` is checked against the minimum above; the script aborts when free memory is too low. Override with `NEED_GIB=<gib>`, skip with `SKIP_MEM_CHECK=1`.
-- `--enable-image` adds the provided **35 GiB** Qwen Image requirement to the selected LLM's startup floor (`IMAGE_NEED_GIB` in the script). Thus NemoChonk Nano + Qwen Image requires **115 GiB**, or **121 GiB** with `--ui` as well. `NEED_GIB=…` overrides the total and `SKIP_MEM_CHECK=1` skips the check.
-- **Monitor memory with the host's `free`/`/proc/meminfo`, not `docker stats`** — on Strix Halo the model weights and KV live in GTT/TTM buffers allocated by the kernel amdgpu driver, so they don't count in a container's process RSS and `docker stats` undercounts badly. To measure the model's real footprint, read GTT usage (`rocm-smi --showmeminfo vram` or `/sys/class/drm/card*/device/mem_info_gtt_used`): **qwen4 Q8_0 settles at ~50 GiB GTT right after startup** (≈ 37 GiB weights + KV/state buffers). Note the OS sees ~120 GiB, not 128: the 8 GiB BIOS UMA VRAM carve-out is not in MemTotal. The model's own footprint ≈ used memory minus normal OS overhead.
-- **qwen38-fn is heavy — and grows after use:** Qwen3.8-Flash-Next (UD-Q4_K_XL + MTP, 128K context × 2 sessions) has an **88 GiB startup floor**. MTP reserves ~27.5 KiB per token of context capacity at startup but only commits pages as conversations touch them, and the lookup/ngram structures build up during use — measured steady state after a conversation is **~16 GiB available** out of the ~120 GiB the OS sees (model footprint ≈ 100 GiB once OS overhead is subtracted). That is expected behavior, not a leak. The script aborts when `MemAvailable` is below 88 GiB; if you need headroom for other workloads on this host, lower `--context` or pin `--cache-ram-bytes` explicitly in the compose file.
+- Qwen4's 48/64 GiB startup floors are retained as conservative estimates after MTP removal; re-measure before lowering them.
+- `--enable-image` adds the provided **35 GiB** Qwen Image requirement to the selected LLM's startup floor (`IMAGE_NEED_GIB` in the script). Thus NemoChonk Nano + Qwen Image requires **110 GiB**, or **116 GiB** with `--ui` as well. `NEED_GIB=…` overrides the total and `SKIP_MEM_CHECK=1` skips the check.
+- **Monitor memory with the host's `free`/`/proc/meminfo`, not `docker stats`** — on Strix Halo the model weights and KV live in GTT/TTM buffers allocated by the kernel amdgpu driver, so they don't count in a container's process RSS and `docker stats` undercounts badly. To measure the model's real footprint, read GTT usage (`rocm-smi --showmeminfo vram` or `/sys/class/drm/card*/device/mem_info_gtt_used`): **qwen4 Q8_0 previously settled at ~50 GiB GTT right after startup** (≈ 37 GiB weights + KV/state buffers). The earlier ~120 GiB OS-visible / 8 GiB UMA figures predate the current 1 GiB UMA / 115 GiB GTT setup; re-measure `MemAvailable` and GTT usage on the host. The model's own footprint ≈ used memory minus normal OS overhead.
+- **qwen38-fn is heavy — and grows after use:** Qwen3.8-Flash-Next (UD-Q4_K_XL + MTP, 128K context × 2 sessions) has an **88 GiB startup floor**. MTP reserves ~27.5 KiB per token of context capacity at startup but only commits pages as conversations touch them, and the lookup/ngram structures build up during use — the previous memory setup measured **~16 GiB available** out of ~120 GiB OS-visible after a conversation (model footprint ≈ 100 GiB once OS overhead is subtracted). The current 1 GiB UMA / 115 GiB GTT setup requires a fresh measurement. That growth is expected, not a leak. The script aborts when `MemAvailable` is below 88 GiB; if you need headroom for other workloads on this host, lower `--context` or pin `--cache-ram-bytes` explicitly in the compose file.
 - Served on :8080 as `gufo/Qwen4-35B-A3B` and `gufo/qwen3.8-flash-next` (clients reach them via DNAT :58080).
 - **qwen38-27b** is served as `gufo/Qwen3.8-27B`; its `~40 GiB` minimum is an estimate (~16 GiB weights + ~4 GiB dflash2 draft + overhead + cache floor) — confirm the served model ID and the KV budget from the startup log, update the floor after the first measured run (`NEED_GIB=…` overrides).
-- **deepseek-v41** (`DeepSeek v4.1 Flash 1214`, served ID to confirm from the startup log) has an estimated `~100 GiB` minimum: the 90 GiB expert cache is pinned at startup against the ~120 GiB `MemAvailable` this host ever shows (no `--cache-ram-bytes` — the KV cache is auto-sized from what remains), so the floor leaves only ~20 GiB of slack for the dspark draft, mmproj and overhead — a stray container or a desktop session will abort the start (`NEED_GIB=…` overrides, `SKIP_MEM_CHECK=1` skips). Update it from the startup log after the first measured run.
-- **nemochonk-nano** (`NemoChonk-Nano-95B-A7B`) requires **80 GiB**. With `--enable-image`, the required total is **115 GiB**; with `--ui` as well, it is **121 GiB** (`NEED_GIB=…` overrides the total).
+- **deepseek-v41** (`DeepSeek v4.1 Flash 1214`, served ID to confirm from the startup log) has an estimated `~100 GiB` minimum based on the previous ~120 GiB `MemAvailable`: the 90 GiB expert cache is pinned at startup (no `--cache-ram-bytes` — the KV cache is auto-sized from what remains), so the floor leaves only ~20 GiB of slack for the dspark draft, mmproj and overhead — a stray container or a desktop session will abort the start (`NEED_GIB=…` overrides, `SKIP_MEM_CHECK=1` skips). Re-estimate it from the startup log after the UMA/GTT and context changes.
+- **nemochonk-nano** (`NemoChonk-Nano-95B-A7B`) requires **75 GiB**. With `--enable-image`, the required total is **110 GiB**; with `--ui` as well, it is **116 GiB** (`NEED_GIB=…` overrides the total).
 
 ### Open WebUI (chat window, `--ui`)
 
@@ -348,8 +318,8 @@ Notes:
 
 | Server | Port | Speculative | Best for |
 |--------|------|-------------|----------|
-| llama.cpp | 8080 | MTP | Qwen3.6-35B-A3B, Qwen4-35B-A3B, general purpose |
+| llama.cpp | 8080 | MTP (Qwen3.6-35B-A3B) | Qwen3.6-35B-A3B, Qwen4-35B-A3B, general purpose |
 | Halogen Flash | 8731 | — (native) | Qwen3.8 Flash Next, vision + text |
-| Gufo | 8080 | dflash2 / MTP | Qwen3.8-27B, Qwen4-35B-A3B, multi-model swapping |
+| Gufo | 8080 | dflash2 (Qwen3.8-27B) / MTP (Qwen3.8-Flash-Next) | Qwen3.8-27B, Qwen3.8-Flash-Next, Qwen4-35B-A3B, multi-model swapping |
 | Gufo Image | 8081 | — | Qwen-Image-2.1-Turbo generation/editing (`--enable-image`) |
 | Strata Engine | 8080 | — | Hy4-Flash-Strata |
